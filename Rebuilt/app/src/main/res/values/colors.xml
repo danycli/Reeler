@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="reeler_background">#0B0F0D</color>
+    <color name="reeler_surface">#151C18</color>
+    <color name="reeler_accent">#6EE7A8</color>
+    <color name="reeler_muted">#8FA396</color>
+    <color name="ic_launcher_background">#492974</color>
+</resources>

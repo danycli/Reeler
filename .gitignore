@@ -1,0 +1,44 @@
+# Gradle / Kotlin build output
+.gradle/
+build/
+.kotlin/
+
+# Local machine configuration (Android SDK path)
+local.properties
+
+# Android build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Keystore and signing files (sensitive — never commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+
+# Environment / secrets
+.env
+.env.*
+*.local
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
+
+# Freebuff local tool state (contains machine-specific project id)
+.freebuff/
+
+# Reverse-engineering tooling (bundled jadx MCP jar)
+.rea-tools/
