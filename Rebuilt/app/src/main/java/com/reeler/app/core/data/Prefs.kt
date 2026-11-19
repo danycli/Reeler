@@ -1,6 +1,7 @@
 package com.reeler.app.core.data
 
 import android.content.Context
+import com.reeler.app.core.domain.DailyLimitPolicy
 import java.time.LocalDate
 
 /**
@@ -91,7 +92,11 @@ class Prefs private constructor(context: Context) {
     fun effectiveLimit(): Int = dailyLimit + bonusAllowance()
 
     fun isLocked(now: Long = System.currentTimeMillis()): Boolean =
-        blockingEnabled && !isUnlocked(now) && todayCount() >= effectiveLimit()
+        DailyLimitPolicy.shouldBlock(
+            count = todayCount(),
+            effectiveLimit = effectiveLimit(),
+            enforcementEnabled = blockingEnabled && !isUnlocked(now),
+        )
 
     fun isAppEnabled(pkg: String): Boolean = sp.getBoolean(KEY_APP + pkg, true)
 
