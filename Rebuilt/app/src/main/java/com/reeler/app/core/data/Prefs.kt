@@ -1,6 +1,8 @@
 package com.reeler.app.core.data
 
 import android.content.Context
+import com.reeler.app.core.domain.BonusAllowancePolicy
+import com.reeler.app.core.domain.CooldownPolicy
 import com.reeler.app.core.domain.DailyLimitPolicy
 import java.time.LocalDate
 
@@ -54,10 +56,11 @@ class Prefs private constructor(context: Context) {
             sp.edit().putLong(KEY_UNLOCKED_UNTIL, value).apply()
         }
 
-    fun isUnlocked(now: Long = System.currentTimeMillis()): Boolean = now < unlockedUntil
+    fun isUnlocked(now: Long = System.currentTimeMillis()): Boolean =
+        CooldownPolicy.isUnlocked(now, unlockedUntil)
 
     fun unlockFor(millis: Long) {
-        unlockedUntil = System.currentTimeMillis() + millis
+        unlockedUntil = CooldownPolicy.unlockUntil(System.currentTimeMillis(), millis)
     }
 
     fun lockNow() {
@@ -79,17 +82,22 @@ class Prefs private constructor(context: Context) {
     }
 
     /** Extra reels granted from the block overlay ("Scroll More"). */
-    fun bonusAllowance(): Int =
-        if (sp.getLong(KEY_BONUS_DAY, 0L) == today()) sp.getInt(KEY_BONUS, 0) else 0
+    fun bonusAllowance(): Int = BonusAllowancePolicy.allowanceForDay(
+        storedAllowance = sp.getInt(KEY_BONUS, 0),
+        storedEpochDay = sp.getLong(KEY_BONUS_DAY, 0L),
+        currentEpochDay = today(),
+    )
 
     fun addBonus(count: Int) {
+        val bonusDay = today()
+        val nextAllowance = BonusAllowancePolicy.addAllowance(bonusAllowance(), count)
         sp.edit()
-            .putLong(KEY_BONUS_DAY, today())
-            .putInt(KEY_BONUS, (bonusAllowance() + count).coerceAtLeast(0))
+            .putLong(KEY_BONUS_DAY, bonusDay)
+            .putInt(KEY_BONUS, nextAllowance)
             .apply()
     }
 
-    fun effectiveLimit(): Int = dailyLimit + bonusAllowance()
+    fun effectiveLimit(): Int = BonusAllowancePolicy.effectiveLimit(dailyLimit, bonusAllowance())
 
     fun isLocked(now: Long = System.currentTimeMillis()): Boolean =
         DailyLimitPolicy.shouldBlock(

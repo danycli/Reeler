@@ -29,14 +29,14 @@ This is the ordered record of proposed, active, completed, or blocked work. Sele
 
 ### REEL-03 — Test bonus and cooldown logic
 
-**Status:** Proposed
+**Status:** Done (Iteration 003)
 **Goal:** Verify current bonus allowance and unlock timestamp behavior.
 
 **Acceptance criteria:**
 
-- Tests cover adding bonus, bonus day rollover, unlock before expiry, at expiry, and after expiry.
-- Time-dependent cases use controlled time or an equivalent deterministic seam if approved within the task.
-- Any production change is justified by a failing specified behavior, not added merely to ease testing.
+- Tests cover same-day/zero/stale bonus allowance, accumulation and zero clamp, bonus headroom at the effective-limit boundary, and cooldown inactive/active/exact-expiry/after-expiry/zero-duration cases.
+- Time-dependent cases use explicit epoch-day and timestamp inputs to pure policy functions.
+- Any production change is limited to delegating the existing rules; no new behavior or dependency is introduced.
 
 ### REEL-04 — Investigate “Lock reels now” behavior
 

@@ -35,3 +35,12 @@ Append a dated entry after every iteration, including initialization, implementa
 - **Verification from `Rebuilt/`:** `.\gradlew.bat testDebugUnitTest --no-daemon` → `BUILD SUCCESSFUL in 28s` (6 executed, 18 up-to-date); `.\gradlew.bat assembleDebug --no-daemon` → `BUILD SUCCESSFUL in 24s` (4 executed, 32 up-to-date). XML reports: 7 tests total, 0 failures/errors/skips.
 - **Environment:** Used process-local `JAVA_HOME=C:\Program Files\Java\jdk-25.0.2`; persistent environment unchanged.
 - **Outcome:** REEL-02 done. Persistence/date boundaries and bonus/cooldown behavior remain untested and documented. No commit/push; no next task started.
+
+## 2026-11-19 — REEL-03: Test bonus and cooldown logic (Iteration 003)
+
+- **Investigation:** `bonusAllowance()` exposes the stored amount only for today's epoch day; `addBonus()` stores today's day and adds the adjustment with a zero floor; bonus raises `effectiveLimit()` and is not directly decremented. `unlockFor()` stores wall-clock now plus duration; `isUnlocked(now)` is true only strictly before expiry. The current UI passes the 15-minute default, while `cooldownMillis` is not used by that flow.
+- **Test design:** Recorded in `engineering/reports/REEL-03-bonus-and-cooldown-tests.md` before implementation. Existing persistence and time calls are Android/system dependent, so pure policy functions accept explicit dates and timestamps.
+- **Changes:** Added `BonusAllowancePolicy` and `CooldownPolicy`; `Prefs` delegates existing calculations. Added 5 bonus tests and 4 cooldown tests. No UI edits, dependencies, or REEL-04 changes.
+- **Verification from `Rebuilt/`:** `.\gradlew.bat testDebugUnitTest --no-daemon` → `BUILD SUCCESSFUL in 22s` (5 executed, 19 up-to-date); `.\gradlew.bat assembleDebug --no-daemon` → `BUILD SUCCESSFUL in 20s` (3 executed, 33 up-to-date). XML reports: 16 total tests, 0 failures/errors/skips.
+- **Environment:** Used process-local `JAVA_HOME=C:\Program Files\Java\jdk-25.0.2`; persistent environment unchanged.
+- **Outcome:** REEL-03 done. Prefs persistence and runtime integration remain untested. No commit/push; stopped after this iteration.
