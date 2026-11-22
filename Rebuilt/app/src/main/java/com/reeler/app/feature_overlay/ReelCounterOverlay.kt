@@ -14,11 +14,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.reeler.app.R
+import com.reeler.app.core.data.PillDisplayMode
 import kotlin.math.roundToInt
 
 /**
- * Small pill that sits at the top centre of the screen while a tracked app is in the foreground,
- * showing today's reel count against the limit.
+ * Small pill that sits at the top centre of the screen only while the user is inside a
+ * recognized short-video section. It can show either `watched / limit` or `reels left`.
  */
 class ReelCounterOverlay(private val context: Context) {
 
@@ -32,13 +33,13 @@ class ReelCounterOverlay(private val context: Context) {
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).roundToInt()
 
-    fun show(count: Int, limit: Int, accent: Int) {
+    fun show(count: Int, limit: Int, accent: Int, mode: PillDisplayMode) {
         if (!Settings.canDrawOverlays(context)) return
         val manager = windowManager ?: return
 
         val existing = container
         if (existing != null) {
-            update(count, limit, accent)
+            update(count, limit, accent, mode)
             return
         }
 
@@ -107,11 +108,14 @@ class ReelCounterOverlay(private val context: Context) {
         container = pill
         countLabel = text
         progressView = bar
-        update(count, limit, accent)
+        update(count, limit, accent, mode)
     }
 
-    fun update(count: Int, limit: Int, accent: Int) {
-        countLabel?.text = "$count / $limit"
+    fun update(count: Int, limit: Int, accent: Int, mode: PillDisplayMode) {
+        countLabel?.text = when (mode) {
+            PillDisplayMode.FRACTION -> "$count / $limit"
+            PillDisplayMode.REMAINING -> "${(limit - count).coerceAtLeast(0)} left"
+        }
         (progressView?.background as? GradientDrawable)?.setColor(accent)
         progressView?.alpha = if (limit > 0) {
             (0.35f + 0.65f * (count.toFloat() / limit).coerceIn(0f, 1f))

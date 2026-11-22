@@ -39,7 +39,7 @@ class CounterWidgetProvider : AppWidgetProvider() {
         private fun buildViews(context: Context): RemoteViews {
             val prefs = Prefs.get(context)
             val theme = AppTheme.from(prefs.themeKey)
-            val limit = prefs.effectiveLimit().coerceAtLeast(1)
+            val limit = prefs.dailyLimit.coerceAtLeast(1)
             val count = prefs.todayCount()
 
             val views = RemoteViews(context.packageName, R.layout.widget_counter)
@@ -47,7 +47,7 @@ class CounterWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_count, theme.accent)
             views.setTextViewText(
                 R.id.widget_limit,
-                context.getString(R.string.home_limit_label, prefs.effectiveLimit()),
+                context.getString(R.string.home_limit_label, prefs.dailyLimit),
             )
             views.setTextViewText(
                 R.id.widget_label,

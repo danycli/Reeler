@@ -32,4 +32,13 @@ object TrackedApps {
         SNAPCHAT -> R.string.block_reels_nfc_intercept_snapchat_title
         else -> R.string.home_locked_title
     }
+
+    /** Display name for a platform's normal (non-short-video) use, ported from the web app. */
+    fun normalSectionName(pkg: String): String = when (pkg) {
+        INSTAGRAM -> "Home Feed & DMs"
+        FACEBOOK -> "News Feed & Groups"
+        YOUTUBE -> "Subscriptions & Search"
+        SNAPCHAT -> "Chats & Camera"
+        else -> "Normal Use"
+    }
 }

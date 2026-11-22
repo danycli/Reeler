@@ -16,10 +16,14 @@ import com.reeler.app.feature_widget.CounterWidgetProvider
 import com.reeler.app.ui.theme.AppTheme
 
 /**
- * Ported from the original app's ReelsAccessibilityService.
+ * Strict, section-aware counting service.
  *
- * Counts forward-dominant vertical scrolls in recognized short-video sections and keeps the
- * floating counter pill scoped to those sections.
+ * - Counts forward-dominant vertical scrolls only while a recognized short-video section is
+ *   active (Reels / Shorts / Spotlight).
+ * - Shows the floating pill only in those sections and hides it immediately on any other
+ *   recognized surface or when the app leaves the foreground.
+ * - At/above the daily limit it closes only the short-video section; normal app use (Home feed,
+ *   DMs, Search, Chats, Subscriptions) is never interrupted.
  */
 class ReelsAccessibilityService : AccessibilityService() {
 
@@ -28,9 +32,7 @@ class ReelsAccessibilityService : AccessibilityService() {
     private var blockScheduled = false
     private var overlay: ReelCounterOverlay? = null
 
-    private val visibilityCheck = Runnable {
-        syncOverlay()?.let(::enforceLockIfNeeded)
-    }
+    private val visibilityCheck = Runnable { refreshVisibility() }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -57,18 +59,20 @@ class ReelsAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Synchronizes the pill only while a selected short-video section is exposed. */
-    private fun syncOverlay(): String? {
-        val overlayView = overlay ?: ReelCounterOverlay(this).also { overlay = it }
+    /** Re-evaluates the current surface: pill only in a recognized short-video section. */
+    private fun refreshVisibility() {
         val prefs = Prefs.get(this)
         val pkg = activeShortVideoPackage()
-
-        if (pkg == null || !prefs.countingEnabled || !prefs.isAppEnabled(pkg)) {
-            overlayView.hide()
-            return null
+        if (pkg == null || !prefs.isAppEnabled(pkg)) {
+            overlay?.hide()
+            return
         }
-        overlayView.show(prefs.todayCount(), prefs.effectiveLimit(), AppTheme.from(prefs.themeKey).accent)
-        return pkg
+        if (prefs.isLocked()) {
+            overlay?.hide()
+            enforceLockIfNeeded(pkg)
+            return
+        }
+        showOverlay(pkg)
     }
 
     /** Package of the active app when a selected short-video section can be identified. */
@@ -88,7 +92,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         if (!TrackedApps.contains(pkg)) return
 
         val prefs = Prefs.get(this)
-        if (!prefs.countingEnabled || !prefs.isAppEnabled(pkg)) return
+        if (!prefs.isAppEnabled(pkg)) return
 
         val root = rootInActiveWindow ?: return
         val inShortVideoSection = try {
@@ -103,7 +107,14 @@ class ReelsAccessibilityService : AccessibilityService() {
             recycleNode(root)
         }
         if (!inShortVideoSection) {
-            syncOverlay()
+            // Normal sections (Home feed, DMs, Search, Chats) never count or show the pill.
+            overlay?.hide()
+            return
+        }
+
+        if (prefs.isLocked()) {
+            overlay?.hide()
+            enforceLockIfNeeded(pkg)
             return
         }
 
@@ -111,21 +122,31 @@ class ReelsAccessibilityService : AccessibilityService() {
         if (now - lastCountedAt < SCROLL_DEBOUNCE_MS) return
         lastCountedAt = now
 
-        prefs.incrementToday()
+        prefs.incrementTodayStrict()
         CounterWidgetProvider.refresh(this)
+
+        if (prefs.isLocked()) {
+            overlay?.hide()
+            enforceLockIfNeeded(pkg)
+        } else {
+            showOverlay(pkg)
+        }
+    }
+
+    private fun showOverlay(pkg: String) {
+        val prefs = Prefs.get(this)
         val overlayView = overlay ?: ReelCounterOverlay(this).also { overlay = it }
         overlayView.show(
-            prefs.todayCount(),
-            prefs.effectiveLimit(),
-            AppTheme.from(prefs.themeKey).accent,
+            count = prefs.todayCount(),
+            limit = prefs.dailyLimit,
+            accent = AppTheme.from(prefs.themeKey).accent,
+            mode = prefs.pillDisplayMode,
         )
-
-        enforceLockIfNeeded(pkg)
     }
 
     private fun enforceLockIfNeeded(pkg: String) {
         val prefs = Prefs.get(this)
-        if (!prefs.countingEnabled || !prefs.isAppEnabled(pkg) || !prefs.isLocked()) return
+        if (!prefs.isAppEnabled(pkg) || !prefs.isLocked()) return
         performGlobalAction(GLOBAL_ACTION_BACK)
         scheduleBlock(pkg)
     }

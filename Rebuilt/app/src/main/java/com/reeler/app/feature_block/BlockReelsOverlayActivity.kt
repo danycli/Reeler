@@ -8,18 +8,15 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,12 +32,14 @@ import androidx.compose.ui.unit.dp
 import com.reeler.app.R
 import com.reeler.app.core.data.Prefs
 import com.reeler.app.core.domain.TrackedApps
-import com.reeler.app.feature_widget.CounterWidgetProvider
 import com.reeler.app.ui.theme.AppTheme
 import com.reeler.app.ui.theme.ReelerTheme
 
 /**
- * Rebuilt from `BlockReelsOverlayActivity`: the screen the user sees when today's limit is hit.
+ * Strict lock screen shown when the short-video section is opened at/above the daily limit.
+ * It explains that the limit is reached, how many reels were watched, and that normal app
+ * sections remain usable. The only action returns the user to their home launcher without
+ * unlocking the short-video feed.
  */
 class BlockReelsOverlayActivity : ComponentActivity() {
 
@@ -48,6 +47,8 @@ class BlockReelsOverlayActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = Prefs.get(this)
         val pkg = intent.getStringExtra(EXTRA_PACKAGE_NAME) ?: TrackedApps.INSTAGRAM
+        val limit = prefs.dailyLimit
+        val watched = prefs.todayCount()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = leaveToHome()
@@ -57,15 +58,9 @@ class BlockReelsOverlayActivity : ComponentActivity() {
             ReelerTheme(AppTheme.from(prefs.themeKey)) {
                 BlockScreen(
                     title = stringResource(TrackedApps.lockedTitleRes(pkg)),
-                    limitTitle = stringResource(R.string.block_reels_nfc_limit_title, prefs.effectiveLimit()),
-                    body = stringResource(R.string.overlay_body, prefs.todayCount()),
-                    scrollMoreLabel = stringResource(R.string.overlay_scroll_more_hint, Prefs.SCROLL_MORE_REELS),
+                    limitTitle = stringResource(R.string.block_reels_nfc_limit_title, limit),
+                    body = stringResource(R.string.overlay_body, watched),
                     onDone = { leaveToHome() },
-                    onScrollMore = {
-                        prefs.addBonus(Prefs.SCROLL_MORE_REELS)
-                        CounterWidgetProvider.refresh(this)
-                        finishAndRemoveTask()
-                    },
                 )
             }
         }
@@ -90,9 +85,7 @@ private fun BlockScreen(
     title: String,
     limitTitle: String,
     body: String,
-    scrollMoreLabel: String,
     onDone: () -> Unit,
-    onScrollMore: () -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -135,26 +128,18 @@ private fun BlockScreen(
                 textAlign = TextAlign.Center,
             )
 
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "Normal use of Instagram, YouTube, Snapchat and Facebook " +
+                    "(Home feed, DMs, Search, Chats) stays open.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+
             Spacer(Modifier.height(36.dp))
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
                 Text(text = stringResource(R.string.overlay_done_cta))
-            }
-
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                OutlinedButton(onClick = onScrollMore) {
-                    Text(text = stringResource(R.string.overlay_scroll_more_cta))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = scrollMoreLabel,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
             }
         }
     }

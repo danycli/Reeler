@@ -4,38 +4,39 @@
 
 - One Gradle project and one Android application module: `:app` in `Rebuilt/`.
 - Package namespace/application ID: `com.reeler.app`.
-- Kotlin with Jetpack Compose UI and Android framework components. The inspected build config uses AGP 9.1.0, Compose compiler plugin 2.2.10, Gradle wrapper 9.3.1, compile/target SDK 36, min SDK 29, and Java/Kotlin target 17.
-- No navigation framework, database library, or dependency injection framework is configured. JUnit 4 is configured for local JVM unit tests; there is no instrumentation test setup.
+- Kotlin with Jetpack Compose UI and Android framework components. Build config: AGP 9.1.0, Compose compiler plugin 2.2.10, Gradle wrapper 9.3.1, compile/target SDK 36, min SDK 29, Java/Kotlin target 17.
+- No navigation framework, database library, dependency-injection framework, or third-party UI/animation library is configured. JUnit 4 covers local JVM unit tests; there is no instrumentation test setup.
 
 ## Component responsibilities
 
 | Component | Responsibility |
 | --- | --- |
-| `MainActivity` | Owns home/statistics screen state through Compose mutable state, reads home preferences on resume and after user actions, asynchronously loads weekly history for the statistics destination, and launches Android settings intents. |
-| `StatisticsScreen` | Renders loading/error/content states and theme-aware selectable weekly charts in the existing Activity Compose tree; no navigation framework or new state-management library is used. |
-| `WeeklyStatisticsPolicy` | Purely reverses newest-first seven-day preference history for chart order and calculates the weekly total and days below the current effective limit. |
-| `Prefs` | Singleton-style access to `SharedPreferences`; stores limits, app toggles, theme, service flag, cooldown timestamps, bonuses, and day-keyed counts; computes effective limit and lock state. |
-| `DailyLimitPolicy` | Pure count-versus-effective-limit predicate used by `Prefs.isLocked` and local JVM tests. |
-| `BonusAllowancePolicy` | Pure same-day bonus visibility, allowance adjustment, and effective-limit calculations used by `Prefs`. |
-| `CooldownPolicy` | Pure absolute-expiry and strict-before-expiry rules used by `Prefs`. |
-| `TrackedApps` | Lists supported package IDs and maps them to display and lock-screen string resources. |
-| `ReelsAccessibilityService` | Receives accessibility events, identifies known short-video sections from selected/checked labels, filters forward-dominant vertical scroll events, updates counts, and coordinates overlay, widget, and blocking UI. |
-| `ReelCounterOverlay` | Creates and updates a `WindowManager` overlay view while the service identifies a short-video section and the user granted overlay permission. |
-| `BlockReelsOverlayActivity` | Presents the limit UI, grants the “Scroll More” bonus, or returns the user to the launcher. |
-| `CounterWidgetProvider` | Renders widget `RemoteViews` from current preferences and refreshes them when called. |
-| `ReelerTheme` / `AppTheme` | Supplies four Material 3 dark color schemes. |
+| `MainActivity` | Owns the single `HomeUiState` and routes between onboarding, `DashboardScreen`, and `SettingsScreen`; applies user actions and triggers the once-per-day celebration. |
+| `DashboardScreen` | Dashboard-first UI: count hero, time-saved card, unified daily-vs-limit Canvas chart, weekly-goal Canvas chart, and the streak banner/confetti overlay. |
+| `SettingsScreen` | Strict daily limit, appearance/display (theme, pill format, celebration), guarded platforms, and habit baseline/strict-commitment sections. |
+| `OnboardingScreen` | 4-step animated first-run flow (`AnimatedContent` slide/fade, staggered cards, `animateIntAsState` projections). |
+| `Prefs` | `SharedPreferences` store: strict daily limit, day-keyed counts, onboarding, habit baseline, problems, pill format, celebration toggle, last-celebrated epoch day, and service status. |
+| `DailyLimitPolicy` | Pure strict `shouldBlock(count, dailyLimit)` and `canUpdateDailyLimit(…)` rules. |
+| `SessionPolicy` | Pure section-aware decision: pill only in short-video sections; normal sections preserved at/above the limit. |
+| `ShortVideoFeedPolicy` | Pure selected/checked section-label and forward-scroll detection. |
+| `WeeklyStatisticsPolicy` | Reverses newest-first seven-day history and computes total / days-under-limit. |
+| `WeeklyGoalPolicy` | Weekly-goal progress, chart scale, full-week and celebration rules. |
+| `TimeSavedPolicy` | Time-saved metrics at ~40 s per reel, clamped at zero. |
+| `ReelProjectionsPolicy` | Weekly/monthly/yearly reel & hour projections and duration formatting. |
+| `ReelProblemOptions` | Onboarding focus-problem choices. |
+| `TrackedApps` | Supported package IDs, display labels, and normal-section names. |
+| `ReelsAccessibilityService` | Counts only in recognized short-video sections, scopes the pill there, and strictly closes only that section at the limit. |
+| `ReelCounterOverlay` | `WindowManager` pill supporting fraction and remaining formats. |
+| `BlockReelsOverlayActivity` | Strict lock screen with a single exit action; no bonus or unlock. |
+| `CounterWidgetProvider` | Widget `RemoteViews` from current preferences. |
+| `ReelerTheme` / `AppTheme` | Four Material 3 dark color schemes. |
 
-Navigation is Activity/system-intent based. The home screen has no navigation graph. The main Activity directly coordinates UI callbacks and persistence rather than delegating through ViewModel/repository/use-case layers. This describes the current implementation; preserve it unless a task and required human approval authorize broader architectural change.
+Navigation remains Activity/system-intent based; the main Activity coordinates UI callbacks and persistence directly rather than adding ViewModel/repository layers.
 
-## Current technical limits to account for
+## Current technical limits
 
-- Local JVM tests cover the test harness, pure daily-count/bonus/cooldown rules, and weekly-statistics projection. They do not exercise Android preference persistence or device behavior; there is no instrumentation test setup.
-- Main screen state is refreshed on Activity resume and after local setting actions. The accessibility service refreshes the overlay and widget when it counts a scroll; it does not publish state to a visible `MainActivity`.
-- Scroll detection depends on event package names, a recognized selected/checked section label, forward-dominant positive `scrollDeltaY`, and one service-wide 700 ms debounce. External app and OS behavior requires device validation.
-- Short-video section filtering currently depends on English selected/checked accessibility labels: “Reels” for Instagram/Facebook, “Shorts” for YouTube, and “Spotlight” for Snapchat. Unknown or unexposed labels fail closed, which can prevent counting/showing the pill in an otherwise valid feed. Validate each supported app/version/device before claiming compatibility.
-- `countingEnabled` is persisted by service connect/unbind/destroy lifecycle events. Validate it against actual accessibility settings/service behavior before changing its meaning.
-- Daily history is stored as individual preference keys; no cleanup/retention mechanism is present.
-- `MainActivity` slider maximum is 120, while `Prefs.MAX_LIMIT` is 200. This is a confirmed configuration difference; product intent is unknown.
-- The UI label “Lock reels now” is wired to `Prefs.lockNow()`, which clears `unlockedUntil`. `isLocked()` still requires the count to meet the effective limit. Whether this is a defect depends on intended product behavior and must be investigated before changing it.
-
-These are constraints and investigation leads, not claims that the app is broken.
+- Local JVM tests cover the pure policies (strict limits, session/section behavior, time saved, projections, weekly goal, statistics) but not `SharedPreferences` persistence, `LocalDate.now()` integration, or device behavior.
+- Short-video detection depends on English selected/checked accessibility labels and one service-wide 700 ms debounce; it fails closed when context is unavailable. Validate per app/version/device.
+- `countingEnabled` is a service-lifecycle status flag, not a user toggle.
+- Daily history is stored as individual preference keys; no retention/cleanup mechanism is present.
+- New UI copy is inlined English rather than `strings.xml` resources; colors follow the active `MaterialTheme` palette.
