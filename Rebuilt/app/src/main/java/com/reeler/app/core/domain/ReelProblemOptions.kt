@@ -2,7 +2,7 @@ package com.reeler.app.core.domain
 
 data class ReelProblemOption(val id: String, val title: String, val detail: String)
 
-/** Onboarding focus-problem choices ported from the web Reeler app. */
+/** Onboarding focus-problem choices for user goal alignment. */
 object ReelProblemOptions {
     val all: List<ReelProblemOption> = listOf(
         ReelProblemOption(

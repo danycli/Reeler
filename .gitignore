@@ -8,10 +8,12 @@ local.properties
 
 # Android build outputs
 *.apk
+*.idsig
 *.aab
 *.ap_
 *.dex
 captures/
+dist/
 .externalNativeBuild/
 .cxx/
 

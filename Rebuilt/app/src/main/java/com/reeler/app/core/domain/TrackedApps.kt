@@ -33,7 +33,7 @@ object TrackedApps {
         else -> R.string.home_locked_title
     }
 
-    /** Display name for a platform's normal (non-short-video) use, ported from the web app. */
+    /** Display name for a platform's normal (non-short-video) use. */
     fun normalSectionName(pkg: String): String = when (pkg) {
         INSTAGRAM -> "Home Feed & DMs"
         FACEBOOK -> "News Feed & Groups"

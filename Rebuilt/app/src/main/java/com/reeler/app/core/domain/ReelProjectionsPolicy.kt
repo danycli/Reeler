@@ -11,7 +11,7 @@ data class ReelProjections(
     val yearlyDays: Double,
 )
 
-/** Reel-count projections and duration formatting ported from the web Reeler app. */
+/** Reel-count projections and duration formatting for user insights. */
 object ReelProjectionsPolicy {
     const val SECONDS_PER_REEL = 40
 

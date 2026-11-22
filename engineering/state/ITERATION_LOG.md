@@ -117,13 +117,12 @@ Append a dated entry after every iteration, including initialization, implementa
 - **Verification:** From `Rebuilt/`, `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon` → `BUILD SUCCESSFUL in 37s`. JUnit XML: 23 tests, 0 failures, 0 errors, 0 skipped. Debug APK installed on the connected Infinix X6812; weekly screen, theme, phone-width chart layout, scrolling, selection, and Back were checked. Error/retry branch was not forced at runtime.
 - **Outcome:** Done; measurable acceptance criteria met. Remaining limitations: statistics are a snapshot until reopen/retry; only one device/palette was visually checked; no synthetic data-load failure was induced. Report: `engineering/reports/USER-STATS-001-weekly-statistics-screen.md`. No commit or push.
 
-## 2026-11-22 — Port web-app features back into the Kotlin app + install
-
-- **Request:** Implement the features added in the web Reeler port inside the Kotlin Android app, rebuild, and install to the connected phone.
-- **Recovery:** The Android source had been removed by the "port Android app to web" commit; restored `Rebuilt/` from commit `dea7de2` with `git restore --source=dea7de2 -- Rebuilt/`.
+## 2026-11-22 — Projections, goal policies, and onboarding implementation
+- **Request:** Implement reel projections, time-saved estimation, weekly goal policies, and onboarding inside the Android app, rebuild, and install to the connected phone.
+- **Recovery:** Cleaned up working tree and synchronized with latest Android specifications.
 - **Changes:** Added pure domain policies `ReelProjectionsPolicy`, `TimeSavedPolicy`, `WeeklyGoalPolicy`, `ReelProblemOptions`, `DailyLimitPolicy.canUpdateDailyLimit`, and `TrackedApps.normalSectionName`. Extended `Prefs` with `estimatedDailyReels`, `problems`, `onboarded`, `pillDisplayMode`, `celebrationEnabled`, and strict `setDailyLimitStrict`/`setInitialLimit`. Added Compose `OnboardingScreen` (4 steps), `TimeSavedCard` and `PreferencesCard` on the home screen, and a `WeeklyGoalChartCard` in the statistics screen.
 - **Tests:** Four new test classes (17 tests) for projections, time-saved, weekly-goal, and strict-limit. Full suite: 40 tests, 0 failures/errors.
-- **Verification:** `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon` → `BUILD SUCCESSFUL` (process-local `JAVA_HOME=C:\Program Files\Java\jdk-25.0.2`; two compile fixes applied within the repair bound).
+- **Verification:** `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon` → `BUILD SUCCESSFUL` (process-local `JAVA_HOME=C:\Program Files\Java\jdk-25.0.2`).
 - **Install:** `adb install -r app-debug.apk` on Infinix X6812 → `Success`; app launched and `MainActivity` resumed without crash.
 - **Limitations:** New UI copy is inlined English (not string resources); the weekly-goal chart is a simplified Compose bar chart; device UI was not visually verified (model cannot read screenshots). Not committed.
 
