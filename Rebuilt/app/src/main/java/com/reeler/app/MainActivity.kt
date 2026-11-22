@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,11 +52,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reeler.app.core.data.Prefs
+import com.reeler.app.core.domain.WeeklyStatisticsPolicy
 import com.reeler.app.core.domain.TrackedApps
 import com.reeler.app.feature_widget.CounterWidgetProvider
 import com.reeler.app.services.ReelsAccessibilityService
 import com.reeler.app.ui.theme.AppTheme
 import com.reeler.app.ui.theme.ReelerTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class HomeUiState(
     val count: Int = 0,
@@ -77,13 +83,25 @@ class MainActivity : ComponentActivity() {
 
     private var ui by mutableStateOf(HomeUiState())
     private var appTheme by mutableStateOf(AppTheme.PURPLE)
+    private var showStatistics by mutableStateOf(false)
+    private var statisticsState by mutableStateOf<StatisticsLoadState>(StatisticsLoadState.Loading)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             ReelerTheme(appTheme) {
-                HomeScreen(
+                if (showStatistics) {
+                    StatisticsScreen(
+                        state = statisticsState,
+                        onBack = { showStatistics = false },
+                        onRetry = ::loadStatistics,
+                    )
+                } else HomeScreen(
                     state = ui,
+                    onOpenStatistics = {
+                        showStatistics = true
+                        loadStatistics()
+                    },
                     onSetLimit = { limit ->
                         Prefs.get(this).dailyLimit = limit
                         CounterWidgetProvider.refresh(this)
@@ -157,6 +175,29 @@ class MainActivity : ComponentActivity() {
         appTheme = ui.theme
     }
 
+    private fun loadStatistics() {
+        statisticsState = StatisticsLoadState.Loading
+        lifecycleScope.launch {
+            statisticsState = try {
+                withContext(Dispatchers.IO) {
+                    val prefs = Prefs.get(applicationContext)
+                    val effectiveLimit = prefs.effectiveLimit()
+                    StatisticsLoadState.Content(
+                        statistics = WeeklyStatisticsPolicy.summarize(
+                            history = prefs.history(7),
+                            effectiveLimit = effectiveLimit,
+                        ),
+                        effectiveLimit = effectiveLimit,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                StatisticsLoadState.Error
+            }
+        }
+    }
+
     private fun isAccessibilityServiceEnabled(): Boolean {
         val expected = ComponentName(this, ReelsAccessibilityService::class.java)
             .flattenToString()
@@ -171,6 +212,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HomeScreen(
     state: HomeUiState,
+    onOpenStatistics: () -> Unit,
     onSetLimit: (Int) -> Unit,
     onToggleApp: (String, Boolean) -> Unit,
     onToggleBlocking: (Boolean) -> Unit,
@@ -324,6 +366,10 @@ private fun HomeScreen(
             StatRow(stringResource(R.string.stats_yesterday), state.yesterday.toString())
             StatRow(stringResource(R.string.stats_week_total), state.weekTotal.toString())
             StatRow(stringResource(R.string.stats_streak), state.daysUnderLimit.toString())
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = onOpenStatistics) {
+                Text(stringResource(R.string.stats_view_week))
+            }
         }
 
         Text(

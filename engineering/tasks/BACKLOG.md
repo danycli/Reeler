@@ -2,6 +2,8 @@
 
 This is the ordered record of proposed, active, completed, or blocked work. Select a proposed task explicitly before implementation. Priority is an initial suggested order and can be changed by the user.
 
+> When `$loop-engineering` is explicitly invoked, it may select the earliest eligible `Proposed` or `Ready` task automatically, following `.agents/skills/loop-engineering/SKILL.md`. Tasks marked `Blocked` or `Needs decision`, and tasks dependent on them, are skipped until unblocked. Invocation does not authorize commits, pushes, releases, or bypassing approval gates.
+
 ## Proposed order
 
 ### REEL-01 — Add unit testing infrastructure
@@ -40,18 +42,18 @@ This is the ordered record of proposed, active, completed, or blocked work. Sele
 
 ### REEL-04 — Investigate “Lock reels now” behavior
 
-**Status:** Proposed
+**Status:** Needs decision (Iteration 004)
 **Goal:** Determine the intended meaning and actual result of the home-screen action wired to `Prefs.lockNow()`.
 
 **Acceptance criteria:**
 
 - Trace UI visibility, callback, preference mutation, and lock condition from source.
-- Reproduce or otherwise validate below-limit and active-break cases if a suitable device is available.
-- Record the expected product behavior and evidence. Propose a fix separately if intent and observed behavior differ; do not change code as part of investigation without authorization.
+- Validate below-limit and active-break cases on a device if available; otherwise record source/test evidence and unavailable runtime validation.
+- Record observed behavior and clarify whether the action should end a break or force a lock below the limit. Propose any fix separately; do not change code as part of investigation without authorization.
 
 ### REEL-05 — Improve live counter synchronization
 
-**Status:** Proposed
+**Status:** Needs decision (Loop invocation iteration 1)
 **Goal:** Assess whether and how the open home screen should reflect service-driven count changes.
 
 **Acceptance criteria:**
@@ -60,9 +62,11 @@ This is the ordered record of proposed, active, completed, or blocked work. Sele
 - Agree on expected freshness, lifecycle, and battery behavior before implementation.
 - If selected as an implementation task, verify updates while the home screen is visible and after returning from another app.
 
+**Decision needed:** Define acceptable home-screen update latency, required lifecycle visibility (foreground only vs multi-window), and acceptable battery/refresh trade-off before selecting an implementation approach. Source trace: `engineering/reports/REEL-05-live-counter-sync-investigation.md`.
+
 ### REEL-06 — Evaluate weekly statistics presentation
 
-**Status:** Proposed
+**Status:** Done (Loop invocation iteration 2)
 **Goal:** Review labels and calculations for yesterday, last-seven-day total, and under-limit-day count.
 
 **Acceptance criteria:**
@@ -71,9 +75,11 @@ This is the ordered record of proposed, active, completed, or blocked work. Sele
 - Capture a representative calculation or test for empty history and date boundaries.
 - Make visual/content changes only after the metric definitions are agreed.
 
+**Result:** Source-verified in `engineering/reports/REEL-06-weekly-statistics-evaluation.md`. “Last 7 days” includes today plus six prior local calendar days; “Days under limit” counts all seven values below the current effective limit, including zero-count days. No UI change was needed for the documented definition.
+
 ### REEL-07 — Improve README documentation
 
-**Status:** Proposed
+**Status:** Done (Loop invocation iteration 3)
 **Goal:** Replace the minimal root README with project setup and usage guidance.
 
 **Acceptance criteria:**
@@ -82,9 +88,11 @@ This is the ordered record of proposed, active, completed, or blocked work. Sele
 - Keep statements consistent with source and label platform-dependent behavior accurately.
 - Verify all commands and paths against the checked-in project layout.
 
+**Result:** Updated the root README with setup, wrapper commands, permissions, features, and platform limitations. Combined test/debug build command succeeded; a forced test rerun executed 16 tests with no failures. Details: `engineering/reports/REEL-07-readme-documentation.md`.
+
 ### REEL-08 — Review accessibility service reliability
 
-**Status:** Proposed
+**Status:** Blocked (Backlog Mode iteration 1; no target runtime available)
 **Goal:** Evaluate counting and blocking behavior across supported apps and relevant Android versions.
 
 **Acceptance criteria:**
@@ -92,6 +100,48 @@ This is the ordered record of proposed, active, completed, or blocked work. Sele
 - Define test devices/OS versions and app versions before making reliability claims.
 - Record event observations for each supported app, including scroll direction, event package, debounce effects, service lifecycle, and blocking flow.
 - Separate verified findings from hypotheses; propose code changes only as a separately authorized implementation scope.
+
+**Blocker:** `adb devices -l` returned no device and the Android `emulator` command is unavailable. Device/OS and third-party app versions therefore cannot be defined or observed. Source trace and proposed runtime matrix: `engineering/reports/REEL-08-accessibility-reliability-review.md`.
+
+### REEL-09 — Scope counting and overlay to short-video sections
+
+**Status:** Blocked (User Instruction Mode, 2026-11-19; device validation unavailable)
+**Goal:** Count forward reels/shorts scrolling and show the floating counter only while a recognized short-video section is active in a tracked app.
+
+**Acceptance criteria:**
+
+- [x] Count only forward-dominant vertical scrolls when an app-specific selected/checked section marker identifies Reels, Shorts, or Spotlight.
+- [x] Do not count or show the pill in other tracked-app sections or when section context is unavailable.
+- [x] Re-evaluate overlay visibility on relevant window/content/scroll events; preserve qualifying count, widget, and blocking behavior.
+- [x] Cover classifier and count gating with local unit tests; run unit tests and debug build.
+- [ ] Inspect real app accessibility trees and verify behavior in all four tracked apps; blocked because no device is attached.
+- Report: `engineering/reports/REEL-09-short-video-section-filtering.md`.
+
+### LOOP-SETUP — Repository-local Codex loop controller
+
+**Status:** Done (2026-11-19)
+**Goal:** Establish a reusable skill that processes eligible backlog tasks in bounded iterations.
+
+**Acceptance criteria:**
+
+- `.agents/skills/loop-engineering/SKILL.md` defines state inspection, task selection, implementation, verification, repair limits, diff review, reporting, and continuation rules.
+- `AGENTS.md` documents `$loop-engineering` invocation and preserves approval and safety boundaries.
+- The skill is validated without starting the autonomous backlog loop.
+
+### LOOP-MODES — Add user instruction mode to loop controller
+
+**Status:** Done (2026-11-19)
+**Goal:** Support automatic backlog execution and explicit user-directed tasks under the same skill invocation.
+
+**Acceptance criteria:**
+
+- Mode selection distinguishes bare, task-directed, and explicit backlog invocations with backlog intent taking precedence.
+- Backlog iteration and safety limits remain intact; user-directed work has its own bounded improvement and verification workflow.
+- The updated skill is validated without executing either mode.
+
+## User-directed completed iterations
+
+- **USER-STATS-001 — Redesign weekly statistics screen:** Done (2026-11-20). Added a separate theme-aware statistics destination, two selectable seven-day charts, selected-day detail, asynchronous loading/error/retry/empty states, and pure aggregation tests. No dependencies changed. Report: `engineering/reports/USER-STATS-001-weekly-statistics-screen.md`.
 
 ## Status vocabulary
 

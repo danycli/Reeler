@@ -5,7 +5,7 @@ This repository contains the Reeler Android application in `Rebuilt/`. Use this 
 ## Scope and working rules
 
 - Treat `engineering/SPEC.md`, `engineering/ARCHITECTURE.md`, `engineering/ACCEPTANCE.md`, the selected task in `engineering/tasks/CURRENT.md`, and the latest state documents as the working project reference. Inspect the relevant source before relying on or changing a behavior.
-- Work on one bounded task at a time. Do not select backlog items and implement them automatically. A task must be explicitly selected by the user or otherwise authorized in the conversation.
+- Work on one bounded task at a time. Outside the repository-local `$loop-engineering` workflow, do not select backlog items and implement them automatically; a task must be explicitly selected or otherwise authorized. Explicitly invoking `$loop-engineering` authorizes bounded selection and implementation of eligible backlog tasks under `.agents/skills/loop-engineering/SKILL.md`, but does not override task dependencies, approval gates, product decisions, or the limits below.
 - Preserve the existing single-module Android application and its component responsibilities. Do not introduce libraries, upgrade dependencies, or refactor unrelated code unless the user authorizes that scope.
 - Ask for human approval before a significant architecture change or any release-related operation (signing, publishing, deployment, or release build distribution). Prepare a concrete proposal and reviewable changes before requesting approval.
 - Keep changes limited to the authorized task. Do not infer that an item marked “investigate” is a confirmed defect. Verify behavior and record evidence before proposing a fix.
@@ -40,3 +40,7 @@ This repository contains the Reeler Android application in `Rebuilt/`. Use this 
 - `engineering/state/PROJECT_STATE.md` is the concise current snapshot. `engineering/state/ITERATION_LOG.md` is append-only; never rewrite earlier outcomes to hide a failure or limitation.
 - Put durable task reports in `engineering/reports/` and link them from the relevant task or log entry. Keep reports factual and distinguish observations, hypotheses, and recommendations.
 - Before stopping for any reason, update state and provide a self-contained handoff. If no task is active, state that explicitly.
+
+## Repository-local Codex workflow
+
+- Invoke the bounded autonomous backlog workflow with `$loop-engineering`. Follow `.agents/skills/loop-engineering/SKILL.md`; it does not authorize commits, pushes, releases, or bypassing human approval gates.

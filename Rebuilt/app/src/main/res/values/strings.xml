@@ -44,6 +44,24 @@
     <string name="stats_week_total">Last 7 days</string>
     <string name="stats_streak">Days under limit</string>
     <string name="stats_empty">No data yet</string>
+    <string name="stats_view_week">View weekly charts</string>
+    <string name="stats_header">Your week</string>
+    <string name="stats_back">Back</string>
+    <string name="stats_range">Today and the previous six days</string>
+    <string name="stats_loading">Loading your weekly statistics</string>
+    <string name="stats_load_error_title">Statistics couldn’t be loaded</string>
+    <string name="stats_load_error_body">Your saved counts are still on this device. Try loading them again.</string>
+    <string name="stats_retry">Try again</string>
+    <string name="stats_days_under_limit_value">%1$d / %2$d</string>
+    <string name="stats_selected_day_count">%1$d reels</string>
+    <string name="stats_under_limit">Under limit</string>
+    <string name="stats_limit_reached">Limit reached</string>
+    <string name="stats_empty_week">No reels counted this week yet. Your daily charts are ready as counts come in.</string>
+    <string name="stats_daily_reels_chart">Daily reels</string>
+    <string name="stats_daily_reels_hint">Tap a day to see its count</string>
+    <string name="stats_limit_usage_chart">Daily limit usage</string>
+    <string name="stats_limit_usage_hint">Compared with your current limit of %1$d</string>
+    <string name="stats_day_chart_accessibility">%1$s, %2$d reels</string>
 
     <string name="overlay_done_cta">Done for now</string>
     <string name="overlay_scroll_more_cta">Scroll More</string>
