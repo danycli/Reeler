@@ -9,6 +9,8 @@
 - One Android application module: `:app`.
 - Kotlin / Jetpack Compose; a single `MainActivity` routes onboarding, the dashboard, and the settings screen.
 - Build configuration: AGP 9.1.0; Compose compiler plugin 2.2.10; Gradle wrapper 9.3.1; compile/target SDK 36; min SDK 29; Java/Kotlin 17; app version 1.2.0 (versionCode 3).
+- Build variants: `release` (sideload, keeps `REQUEST_INSTALL_PACKAGES` and the in-app installer) and `play` (`bundlePlay`, drops the permission via `src/play/AndroidManifest.xml` and sets `bool/self_update_install=false`, so the update dialog's primary action is "Open release page"). Both are signed with the same release key.
+- Published: GitHub release `v1.2.0` (id 455965487) on `main` commit `5e51416`, with `Reeler-1.2.0.apk` attached.
 - Release artifacts: `dist/Reeler-1.2.0.apk` (v2-signed with `CN=Reeler`, zipaligned, SHA-256 `cd20d0cb5667ac12f603426808ba2f1afb16a2f62f68842accb5caa9cf581527`), `dist/Reeler-1.2.0-play.aab` for Play internal testing, and `dist/install-reeler.bat` for adb installs. `dist/` is gitignored.
 - Local-only `SharedPreferences` (`Prefs`); no database, navigation framework, DI, or third-party UI libraries.
 

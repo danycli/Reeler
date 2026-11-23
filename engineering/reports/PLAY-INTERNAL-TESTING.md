@@ -4,21 +4,28 @@ Play-delivered installs come from a source Android trusts, so the *"Unsafe app b
 verdict disappears. Sideloaded builds of the same app keep it — the verdict follows the certificate, not
 the code.
 
-Artifacts: `dist/Reeler-1.2.0-play.aab` (upload this), `dist/Reeler-1.2.0.apk` (sideload/testing only).
+Artifacts: `dist/Reeler-1.2.0-play.aab` (upload this to Play), `dist/Reeler-1.2.0.apk` (sideload / GitHub release),
+`dist/Reeler-1.2.0-play.apk` (installable copy of the Play build for local testing).
 
 ---
 
 ## 0. Before you start — two policy items that decide whether review passes
 
-**a) `REQUEST_INSTALL_PACKAGES` is not allowed on Play.** Google Play forbids apps distributed through
-Play from installing APKs themselves (self-update). The current build declares it for the in-app updater,
-so as-is the release will be rejected. Options:
+**a) `REQUEST_INSTALL_PACKAGES` is not allowed on Play — SOLVED by the `play` build type.**
+Google Play forbids apps distributed through Play from installing APKs themselves (self-update).
 
-- Ship the Play build with the updater's *install* step disabled and "Update" opening
-  `github.com/danycli/Reeler/releases/latest` in the browser (one build-type flag), or
-- Keep the updater for the sideloaded APK and publish a Play build without it.
+The `play` build type (`./gradlew bundlePlay`) now ships without the permission:
 
-Decide this before uploading; it is a code change, not a form field.
+- `Rebuilt/app/src/play/AndroidManifest.xml` removes `REQUEST_INSTALL_PACKAGES` from the merged manifest.
+- `resValue bool/self_update_install` is `false` for that build type, so `UpdateService.canSelfInstall()`
+  returns false and the update dialog's primary action becomes **Open release page** — nothing is
+  downloaded or executed.
+- The default `release` build keeps the permission and the in-app installer for sideloaded copies.
+
+Verified: `aapt dump permissions` on `app-play.apk` lists only overlay, battery exemption, internet and
+`INTERNET`; the permission string is absent from the play AAB manifest as well.
+
+Upload `dist/Reeler-1.2.0-play.aab`, not the release APK, to Play.
 
 **b) Accessibility API declaration is mandatory.** Under *App content → Accessibility API* you must
 explain what the service does and why the app cannot work without it. Play restricts this API to apps
