@@ -40,8 +40,8 @@
 ## Service reliability
 
 - `ReelsAccessibilityService.isConnected` is process-local bound state, set in `onServiceConnected()` and cleared in `onUnbind()`/`onDestroy()`; `HomeUiState.countingOn` requires it *and* the secure-settings entry, so a service that Android killed and disabled is detected.
-- Dashboard shows "Counting is off" (re-enable action) when counting is not live, and "Keep counting reliable" with an "Allow background" action while the app is not battery-exempt. `MainActivity` requests `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` for its own package (fallback: the optimisation settings list) and refreshes 800 ms after resume so a just-enabled service is picked up.
-- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is declared; it is acceptable for this locally distributed build but restricted on Google Play.
+- Dashboard shows "Counting is off" (re-enable action) when counting is not live, and "Keep counting reliable" with a "Battery settings" action while the app is not battery-exempt. `MainActivity` opens `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (fallback: the app's system details page) and refreshes 800 ms after resume so a just-enabled service is picked up.
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` was removed in PERMISSIONS-014: the exemption state is read with `PowerManager.isIgnoringBatteryOptimizations()` (no permission) and the user sets it from the system list. The remaining declared permissions are `SYSTEM_ALERT_WINDOW` (floating counter, optional at runtime), `INTERNET` (release check) and, in the sideload build only, `REQUEST_INSTALL_PACKAGES`.
 
 ## In-app updates
 

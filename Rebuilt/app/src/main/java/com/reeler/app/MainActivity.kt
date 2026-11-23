@@ -278,14 +278,24 @@ class MainActivity : ComponentActivity() {
 
     // ---------------------------------------------------------------- settings
 
+    /**
+     * REQUEST_IGNORE_BATTERY_OPTIMIZATIONS was dropped to keep the permission list short, so this
+     * opens the system battery-optimisation list instead of the one-tap dialog. The exemption state
+     * is still read with [isBatteryExempt], which needs no permission.
+     */
     private fun requestBatteryExemption() {
-        val request = Intent(
-            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            Uri.parse("package:$packageName"),
-        )
-        val opened = runCatching { startActivity(request) }.isSuccess
+        val opened = runCatching {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }.isSuccess
         if (!opened) {
-            runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            runCatching {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName"),
+                    ),
+                )
+            }
         }
     }
 

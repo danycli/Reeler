@@ -118,15 +118,15 @@ fun DashboardScreen(
                             accent = MaterialTheme.colorScheme.error,
                             cta = "Re-enable counting",
                             onClick = onOpenAccessibility,
-                            secondaryCta = if (state.batteryExempt) null else "Allow background",
+                            secondaryCta = if (state.batteryExempt) null else "Battery settings",
                             onSecondaryClick = onRequestBatteryExemption,
                         )
                     } else if (!state.batteryExempt) {
                         NoticeBanner(
                             title = "Keep counting reliable",
-                            body = "Android's battery saver can stop the counter. Allow Reeler to run in the background.",
+                            body = "Android's battery saver can stop the counter. Set Reeler to unrestricted in battery settings.",
                             accent = MaterialTheme.colorScheme.primary,
-                            cta = "Allow background",
+                            cta = "Battery settings",
                             onClick = onRequestBatteryExemption,
                         )
                     }

@@ -169,7 +169,7 @@ A single design system across every surface: Space Grotesk for numbers and headi
 
   <br/>
 
-Reeler declares the **Accessibility service**, **overlay**, **battery-optimisation exemption**, **internet** (update checks only) and **install-packages** permissions, and it is signed by an independent developer instead of being distributed through Google Play. Play Protect treats that combination as unverified and can stop the install with *“Unsafe app blocked”* or *“App scan recommended”*.
+Reeler declares the **Accessibility service**, **overlay** and **internet** permissions, plus **install-packages** in the sideloaded build so its updater can install a newer APK (the Play build drops that one). Battery-optimisation status is read without any permission — no exemption is requested. It is signed by an independent developer instead of being distributed through Google Play, and Play Protect treats that combination as unverified and can stop the install with *“Unsafe app blocked”* or *“App scan recommended”*.
 
 The APK is not the problem — it is v2-signed, zipaligned, contains no third-party SDKs, and uses the network only to read this repository's GitHub releases. Play Protect is making a trust decision about an unknown signing certificate. Pick whichever route your screen offers:
 
@@ -203,8 +203,8 @@ Use the `adb install` route above. If the dialog says the app conflicts with an 
 
   ```
   File      Reeler-1.2.0.apk
-  Size      19,484,134 bytes (18.6 MB)
-  SHA-256   09f684a50c979d7f66e8f8834c1b676fe1b129944f2c28e5349f56adaa694e4a
+  Size      19,484,090 bytes (18.6 MB)
+  SHA-256   a51c95a802a0163f21e00c4ea85d870df80f10616560f62f233363b928d222fa
   Signer    CN=Reeler, O=Reeler, C=IN
   Package   com.reeler.app  •  versionCode 3  •  versionName 1.2.0
   ```
@@ -277,7 +277,7 @@ Without signing secrets the release task still runs, but produces an unsigned AP
 
 ## 🔒 Permissions, Data & Limits
 
-Reeler asks for **accessibility**, **overlay**, **battery optimisation exemption**, and **internet + install packages** for its own updater. There is no account, no telemetry, and no third-party SDK: the network is used only to read this repository's public GitHub release and to download the APK you choose to install.
+Reeler asks for **accessibility**, **overlay** and **internet**; the sideloaded APK also asks for **install packages**, solely so its own updater can install a newer version (the Play build omits it and opens the release page instead). Battery status is read-only: Reeler checks whether it is exempt from battery optimisation, which needs no permission, and when it is not it links to the system battery list rather than requesting the exemption. There is no account, no telemetry, and no third-party SDK: the network is used only to read this repository's public GitHub release and to download the APK you choose to install.
 
 Honest constraints, because they matter:
 
