@@ -186,20 +186,22 @@ private fun StaggeredItem(index: Int, content: @Composable () -> Unit) {
 
 @Composable
 private fun PlatformStep(selected: List<String>, onToggle: (String) -> Unit) {
-    StepTitle(
-        title = "Which platforms pull you into endless scrolling?",
-        body = "Pick every app you want Reeler to guard. Normal feeds and messages stay open; short-video tabs lock strictly at your limit.",
-    )
-    Spacer(Modifier.height(16.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TrackedApps.all.forEachIndexed { index, pkg ->
-            StaggeredItem(index = index) {
-                SelectableOption(
-                    title = labelFor(pkg),
-                    detail = "Normal use: ${TrackedApps.normalSectionName(pkg)}",
-                    selected = pkg in selected,
-                    onClick = { onToggle(pkg) },
-                )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        StepTitle(
+            title = "Which apps pull you into scrolling?",
+            body = "Select the platforms you want Reeler to guard.",
+        )
+        Spacer(Modifier.height(18.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            TrackedApps.all.forEachIndexed { index, pkg ->
+                StaggeredItem(index = index) {
+                    SelectableOption(
+                        title = labelFor(pkg),
+                        detail = null,
+                        selected = pkg in selected,
+                        onClick = { onToggle(pkg) },
+                    )
+                }
             }
         }
     }
@@ -207,54 +209,56 @@ private fun PlatformStep(selected: List<String>, onToggle: (String) -> Unit) {
 
 @Composable
 private fun EstimateStep(dailyEstimate: Int, onSet: (Int) -> Unit) {
-    StepTitle(
-        title = "How many reels do you watch a day?",
-        body = "Choose the option closest to your current routine, or adjust the exact number below.",
-    )
-    Spacer(Modifier.height(16.dp))
-    val presets = listOf(
-        Triple(15, "10–20 reels", "Light habit · ~10 min / day"),
-        Triple(35, "30–50 reels", "Daily loop · ~25 min / day"),
-        Triple(75, "60–100 reels", "Heavy scroll · ~50 min / day"),
-        Triple(140, "120+ reels", "Deep doomscroll · 1.5+ hrs / day"),
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        presets.forEachIndexed { index, (count, label, tag) ->
-            StaggeredItem(index = index) {
-                SelectableOption(
-                    title = label,
-                    detail = tag,
-                    selected = dailyEstimate == count,
-                    trailing = count.toString(),
-                    onClick = { onSet(count) },
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(16.dp))
-    StaggeredItem(index = presets.size) {
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Fine-tune daily average",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "$dailyEstimate / day",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        StepTitle(
+            title = "How many reels do you watch daily?",
+            body = "Choose an estimate or adjust the slider below.",
+        )
+        Spacer(Modifier.height(18.dp))
+        val presets = listOf(
+            Triple(15, "10–20 reels", "~10 min / day"),
+            Triple(35, "30–50 reels", "~25 min / day"),
+            Triple(75, "60–100 reels", "~50 min / day"),
+            Triple(140, "120+ reels", "~1.5+ hrs / day"),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            presets.forEachIndexed { index, (count, label, tag) ->
+                StaggeredItem(index = index) {
+                    SelectableOption(
+                        title = label,
+                        detail = tag,
+                        selected = dailyEstimate == count,
+                        trailing = count.toString(),
+                        onClick = { onSet(count) },
                     )
                 }
-                Slider(
-                    value = dailyEstimate.toFloat(),
-                    onValueChange = { onSet(it.toInt()) },
-                    valueRange = 5f..200f,
-                    steps = 38,
-                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        StaggeredItem(index = presets.size) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Fine-tune estimate",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "$dailyEstimate / day",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Slider(
+                        value = dailyEstimate.toFloat(),
+                        onValueChange = { onSet(it.toInt()) },
+                        valueRange = 5f..200f,
+                        steps = 38,
+                    )
+                }
             }
         }
     }
@@ -262,20 +266,29 @@ private fun EstimateStep(dailyEstimate: Int, onSet: (Int) -> Unit) {
 
 @Composable
 private fun ProblemStep(selected: Set<String>, onToggle: (String) -> Unit) {
-    StepTitle(
-        title = "What problems are those reels causing?",
-        body = "Select what you are noticing most right now so Reeler keeps your commitment non-negotiable.",
-    )
-    Spacer(Modifier.height(16.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ReelProblemOptions.all.forEachIndexed { index, option ->
-            StaggeredItem(index = index) {
-                SelectableOption(
-                    title = option.title,
-                    detail = option.detail,
-                    selected = option.id in selected,
-                    onClick = { onToggle(option.id) },
-                )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        StepTitle(
+            title = "What would you like to improve?",
+            body = "Select the habits you want to break.",
+        )
+        Spacer(Modifier.height(18.dp))
+        val problems = listOf(
+            "lost_time" to Pair("Lost hours & procrastination", "Reclaim wasted scroll time"),
+            "sleep" to Pair("Ruined sleep schedule", "Avoid late-night scrolling"),
+            "focus" to Pair("Short attention span", "Protect deep focus and concentration"),
+            "fatigue" to Pair("Mental fatigue & brain fog", "Reduce stimulation and overload"),
+            "goals" to Pair("Missed daily goals", "Stay consistent with daily routines"),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            problems.forEachIndexed { index, (id, pair) ->
+                StaggeredItem(index = index) {
+                    SelectableOption(
+                        title = pair.first,
+                        detail = pair.second,
+                        selected = id in selected,
+                        onClick = { onToggle(id) },
+                    )
+                }
             }
         }
     }
@@ -298,53 +311,55 @@ private fun ImpactStep(dailyEstimate: Int, strictLimit: Int, onSetLimit: (Int) -
     val monthlyHours = ReelProjectionsPolicy.calculate(monthlyShown).monthlyHours
     val yearlyProj = ReelProjectionsPolicy.calculate(yearlyShown)
 
-    StepTitle(
-        title = "At $dailyEstimate reels a day, here is what adds up",
-        body = "Small daily scrolls compound into weeks of lost focus every year.",
-    )
-    Spacer(Modifier.height(16.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ImpactStat("Per week", weeklyShown.toString(), "~$weeklyHours hrs", Modifier.weight(1f))
-        ImpactStat("Per month", monthlyShown.toString(), "~$monthlyHours hrs", Modifier.weight(1f))
-        ImpactStat("Per year", yearlyShown.toString(), "${yearlyProj.yearlyHours} hrs", Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(16.dp))
-    StaggeredItem(index = 3) {
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Set your strict daily limit",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
+    Column(modifier = Modifier.fillMaxWidth()) {
+        StepTitle(
+            title = "Your projected scroll time",
+            body = "At $dailyEstimate reels a day, here is how much time adds up.",
+        )
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ImpactStat("Per week", weeklyShown.toString(), "~$weeklyHours hrs", Modifier.weight(1f))
+            ImpactStat("Per month", monthlyShown.toString(), "~$monthlyHours hrs", Modifier.weight(1f))
+            ImpactStat("Per year", yearlyShown.toString(), "${yearlyProj.yearlyHours} hrs", Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(16.dp))
+        StaggeredItem(index = 3) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Starting daily limit",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "$strictLimit / day",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Slider(
+                        value = strictLimit.toFloat(),
+                        onValueChange = { onSetLimit(it.toInt()) },
+                        valueRange = 1f..120f,
+                        steps = 118,
                     )
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        "$strictLimit / day",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        "When you reach $strictLimit reels, short-video feeds lock until tomorrow.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Slider(
-                    value = strictLimit.toFloat(),
-                    onValueChange = { onSetLimit(it.toInt()) },
-                    valueRange = 1f..120f,
-                    steps = 118,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Strict commitment: no +5 extra reels, no service shutoff, and no same-day reset. When you hit $strictLimit reels, short-video tabs close until tomorrow while normal app messaging and search remain open.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun StepTitle(title: String, body: String) {
+private fun StepTitle(title: String, body: String? = null) {
     Column {
         Text(
             text = title,
@@ -352,19 +367,21 @@ private fun StepTitle(title: String, body: String) {
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!body.isNullOrBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 @Composable
 private fun SelectableOption(
     title: String,
-    detail: String,
+    detail: String? = null,
     selected: Boolean,
     onClick: () -> Unit,
     trailing: String? = null,
@@ -385,9 +402,11 @@ private fun SelectableOption(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = content)
-                Spacer(Modifier.height(2.dp))
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = subtle)
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = content)
+                if (!detail.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(detail, style = MaterialTheme.typography.bodySmall, color = subtle)
+                }
             }
             if (trailing != null) {
                 Spacer(Modifier.width(12.dp))

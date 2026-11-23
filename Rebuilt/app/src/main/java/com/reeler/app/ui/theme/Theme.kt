@@ -3,6 +3,7 @@ package com.reeler.app.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -113,7 +114,36 @@ private fun colorSchemeFor(theme: AppTheme) = when (theme) {
     )
 }
 
+/**
+ * Depth and rule tokens that Material 3 does not name. Kept as composable getters so every screen
+ * derives them from the active palette instead of hard-coding alphas.
+ */
+object ReelerTokens {
+
+    /** 1 dp rules inside cards and between rows. */
+    val hairline: Color @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    val hairlineStrong: Color @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f)
+
+    /** Secondary copy: captions, kickers, sub-lines. */
+    val muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+
+    /** Quiet fills for chips, icon buttons and segmented tracks. */
+    val subtleFill: Color @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+
+    /** Accent wash that fades into the card surface behind the hero metric. */
+    @Composable
+    fun heroWash(accent: Color): Brush = Brush.verticalGradient(
+        0f to accent.copy(alpha = 0.17f),
+        0.6f to MaterialTheme.colorScheme.surface,
+        1f to MaterialTheme.colorScheme.surface,
+    )
+}
+
 @Composable
 fun ReelerTheme(theme: AppTheme = AppTheme.PURPLE, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colorSchemeFor(theme), content = content)
+    MaterialTheme(
+        colorScheme = colorSchemeFor(theme),
+        typography = ReelerTypography,
+        content = content,
+    )
 }

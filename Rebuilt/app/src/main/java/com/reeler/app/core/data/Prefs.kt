@@ -3,6 +3,7 @@ package com.reeler.app.core.data
 import android.content.Context
 import com.reeler.app.core.domain.DailyLimitPolicy
 import com.reeler.app.core.domain.TrackedApps
+import com.reeler.app.core.domain.WeeklyStatisticsPolicy
 import java.time.LocalDate
 
 /** Floating-counter display format. */
@@ -131,6 +132,23 @@ class Prefs private constructor(context: Context) {
     /** Number of tracked apps currently enabled (used to keep at least one guarded). */
     fun enabledAppCount(): Int = TrackedApps.all.count { isAppEnabled(it) }
 
+    /**
+     * Local date the app started tracking. Days before it are not part of the user's history, so
+     * a fresh install shows only today instead of six fabricated zero-count days.
+     */
+    fun trackedSince(): LocalDate {
+        val stored = sp.getLong(KEY_TRACKED_SINCE, 0L)
+        if (stored > 0L) return LocalDate.ofEpochDay(stored)
+        val today = today()
+        // Keep any history recorded before this key existed instead of collapsing it to today.
+        val earliestCounted = (0L until WeeklyStatisticsPolicy.DAYS_IN_WEEK)
+            .map { today - it }
+            .lastOrNull { countFor(it) > 0 }
+        val start = earliestCounted ?: today
+        sp.edit().putLong(KEY_TRACKED_SINCE, start).apply()
+        return LocalDate.ofEpochDay(start)
+    }
+
     fun history(days: Int): List<Pair<LocalDate, Int>> {
         val today = LocalDate.now()
         return (0 until days).map { offset ->
@@ -156,6 +174,7 @@ class Prefs private constructor(context: Context) {
         private const val KEY_CELEBRATION_ENABLED = "celebration_enabled"
         private const val KEY_COUNTING_ENABLED = "counting_enabled"
         private const val KEY_LAST_CELEBRATED = "last_celebrated_day"
+        private const val KEY_TRACKED_SINCE = "tracked_since"
         private const val KEY_COUNT = "count_"
         private const val KEY_APP = "app_"
 

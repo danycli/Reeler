@@ -1,7 +1,9 @@
 package com.reeler.app.feature_overlay
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -10,16 +12,16 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import com.reeler.app.R
 import com.reeler.app.core.data.PillDisplayMode
 import kotlin.math.roundToInt
 
 /**
- * Small pill that sits at the top centre of the screen only while the user is inside a
- * recognized short-video section. It can show either `watched / limit` or `reels left`.
+ * Pill that sits at the top of the screen only inside a recognized short-video section:
+ * a progress ring, the count in the app's display face, and the limit or remaining budget.
  */
 class ReelCounterOverlay(private val context: Context) {
 
@@ -27,8 +29,9 @@ class ReelCounterOverlay(private val context: Context) {
         context.getSystemService(WindowManager::class.java)
 
     private var container: LinearLayout? = null
-    private var countLabel: TextView? = null
-    private var progressView: View? = null
+    private var ring: CounterRingView? = null
+    private var valueLabel: TextView? = null
+    private var suffixLabel: TextView? = null
 
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).roundToInt()
@@ -43,46 +46,47 @@ class ReelCounterOverlay(private val context: Context) {
             return
         }
 
+        val displayFace = ResourcesCompat.getFont(context, R.font.space_grotesk_600)
+            ?: Typeface.DEFAULT_BOLD
+        val textFace = ResourcesCompat.getFont(context, R.font.inter_500)
+            ?: Typeface.DEFAULT
+
         val pill = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(7), dp(14), dp(7))
+            setPadding(dp(9), dp(6), dp(14), dp(6))
             background = GradientDrawable().apply {
-                cornerRadius = dp(24).toFloat()
-                setColor(0xEE16101F.toInt())
-                setStroke(dp(1), accent)
-            }
-            elevation = dp(8).toFloat()
-        }
-
-        val logo = ImageView(context).apply {
-            setImageResource(R.mipmap.ic_launcher_round)
-            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
-        }
-
-        val text = TextView(context).apply {
-            setTextColor(Color.WHITE)
-            textSize = 13.5f
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.02f
-            setPadding(dp(8), 0, 0, 0)
-        }
-
-        pill.addView(logo)
-        pill.addView(text)
-
-        val bar = View(context).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = dp(2).toFloat()
-                setColor(accent)
-            }
-            layoutParams = LinearLayout.LayoutParams(0, dp(4)).apply {
-                width = dp(26)
-                height = dp(4)
-                marginStart = dp(10)
+                cornerRadius = dp(30).toFloat()
+                setColor(SURFACE)
+                setStroke(dp(1), withAlpha(accent, 0.55f))
             }
         }
-        pill.addView(bar)
+
+        val ringView = CounterRingView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+            accentColor = accent
+        }
+
+        val value = TextView(context).apply {
+            setTextColor(accent)
+            textSize = 16f
+            typeface = displayFace
+            includeFontPadding = false
+            letterSpacing = 0.01f
+            setPadding(dp(9), 0, 0, 0)
+        }
+
+        val suffix = TextView(context).apply {
+            setTextColor(SUFFIX_COLOR)
+            textSize = 11.5f
+            typeface = textFace
+            includeFontPadding = false
+            setPadding(dp(5), 0, 0, dp(1))
+        }
+
+        pill.addView(ringView)
+        pill.addView(value)
+        pill.addView(suffix)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -99,28 +103,43 @@ class ReelCounterOverlay(private val context: Context) {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(54)
+            y = dp(50)
         }
 
         val added = runCatching { manager.addView(pill, params) }.isSuccess
         if (!added) return
 
         container = pill
-        countLabel = text
-        progressView = bar
+        ring = ringView
+        valueLabel = value
+        suffixLabel = suffix
         update(count, limit, accent, mode)
     }
 
     fun update(count: Int, limit: Int, accent: Int, mode: PillDisplayMode) {
-        countLabel?.text = when (mode) {
-            PillDisplayMode.FRACTION -> "$count / $limit"
-            PillDisplayMode.REMAINING -> "${(limit - count).coerceAtLeast(0)} left"
+        val safeLimit = limit.coerceAtLeast(1)
+        val fraction = (count.toFloat() / safeLimit).coerceIn(0f, 1f)
+        val remaining = (safeLimit - count).coerceAtLeast(0)
+
+        ring?.apply {
+            this.fraction = fraction
+            accentColor = accent
+            invalidate()
         }
-        (progressView?.background as? GradientDrawable)?.setColor(accent)
-        progressView?.alpha = if (limit > 0) {
-            (0.35f + 0.65f * (count.toFloat() / limit).coerceIn(0f, 1f))
-        } else {
-            0.35f
+        valueLabel?.apply {
+            text = when (mode) {
+                PillDisplayMode.FRACTION -> count.toString()
+                PillDisplayMode.REMAINING -> remaining.toString()
+            }
+            setTextColor(accent)
+        }
+        suffixLabel?.text = when (mode) {
+            PillDisplayMode.FRACTION -> "/ $limit"
+            PillDisplayMode.REMAINING -> "left"
+        }
+        (container?.background as? GradientDrawable)?.let { background ->
+            background.setColor(SURFACE)
+            background.setStroke(dp(1), withAlpha(accent, 0.55f))
         }
     }
 
@@ -128,7 +147,59 @@ class ReelCounterOverlay(private val context: Context) {
         val view = container ?: return
         runCatching { windowManager?.removeView(view) }
         container = null
-        countLabel = null
-        progressView = null
+        ring = null
+        valueLabel = null
+        suffixLabel = null
+    }
+
+    /** Ring gauge around the counter: 3 dp arc, rounded caps, no tick marks at pill size. */
+    private class CounterRingView(context: Context) : View(context) {
+
+        var fraction: Float = 0f
+        var accentColor: Int = Color.WHITE
+
+        private val stroke = 3f * resources.displayMetrics.density
+        private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            strokeCap = Paint.Cap.ROUND
+        }
+        private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            strokeCap = Paint.Cap.ROUND
+            color = 0x33FFFFFF
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val side = minOf(width, height).toFloat() - stroke
+            if (side <= 0f) return
+            val left = (width - side) / 2f
+            val top = (height - side) / 2f
+            canvas.drawArc(left, top, left + side, top + side, -90f, 360f, false, trackPaint)
+            if (fraction > 0f) {
+                progressPaint.color = accentColor
+                canvas.drawArc(
+                    left,
+                    top,
+                    left + side,
+                    top + side,
+                    -90f,
+                    360f * fraction.coerceIn(0f, 1f),
+                    false,
+                    progressPaint,
+                )
+            }
+        }
+    }
+
+    private companion object {
+        const val SURFACE = 0xF20E0B14.toInt()
+        const val SUFFIX_COLOR = 0xFF9C93AC.toInt()
+
+        fun withAlpha(color: Int, alpha: Float): Int {
+            val a = (alpha.coerceIn(0f, 1f) * 255f).roundToInt()
+            return (color and 0x00FFFFFF) or (a shl 24)
+        }
     }
 }

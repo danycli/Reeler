@@ -27,7 +27,12 @@ keystore.properties
 # Environment / secrets
 .env
 .env.*
+!.env.example
 *.local
+
+# Release signing material (generated locally, never committed)
+keystore.properties
+release.keystore
 
 # IDE
 .idea/

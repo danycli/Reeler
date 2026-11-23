@@ -2,4 +2,10 @@
 <resources>
     <string name="widget_preview_count">12</string>
     <string name="widget_limit_placeholder">limit 30</string>
+    <string name="widget_remaining_placeholder">/ 30</string>
+    <string name="widget_remaining_value">/ %1$d</string>
+    <string name="widget_limit_value">limit %1$d</string>
+    <string name="widget_status_remaining">%1$d left today</string>
+    <string name="widget_status_limit_reached">limit reached</string>
+    <string name="widget_status_counting_off">counting is off</string>
 </resources>

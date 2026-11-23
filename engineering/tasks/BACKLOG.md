@@ -141,6 +141,8 @@ This is the ordered record of proposed, active, completed, or blocked work. Sele
 
 ## User-directed completed iterations
 
+- **USER-DATA-003 — Remove fresh-install placeholder statistics:** Done (2026-11-23). A new install showed a 7/7 under-limit streak and ~3h 51m of "reels saved this week" because the seven zero-filled history days were treated as real data. Added a persisted `tracked_since` first-use date, filtered earlier days out of `WeeklyStatisticsPolicy.summarize`, and zeroed the dashboard's streak/time-saved presentation until data exists. Verified with a cleared install on device; 39 unit tests pass. Report: `engineering/reports/USER-DATA-003-fresh-install-placeholder-statistics.md`.
+- **USER-RELIABILITY-002 — Service recovery + battery exemption:** Done (2026-11-23). The accessibility service was being killed and disabled by the system, which the settings-based status check could not see. Added a process-local bound-state flag, a "Counting is off" notice with re-enable and "Allow background" actions, a reliability card while the app is not battery-exempt, and the `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` request. Verified on device (notice appears/clears, exemption whitelisted, pill unaffected). Report: `engineering/reports/USER-RELIABILITY-002-service-recovery.md`.
 - **USER-STATS-001 — Redesign weekly statistics screen:** Done (2026-11-20). Added a separate theme-aware statistics destination, two selectable seven-day charts, selected-day detail, asynchronous loading/error/retry/empty states, and pure aggregation tests. No dependencies changed. Report: `engineering/reports/USER-STATS-001-weekly-statistics-screen.md`.
 
 ## Status vocabulary

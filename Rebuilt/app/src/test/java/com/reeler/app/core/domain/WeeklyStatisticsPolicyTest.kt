@@ -33,6 +33,22 @@ class WeeklyStatisticsPolicyTest {
     }
 
     @Test
+    fun summarize_dropsDaysBeforeTrackedSinceSoAFreshInstallHasNoFakeWeek() {
+        val history = (0L..6L).map { offset -> today.minusDays(offset) to 0 }
+
+        val result = WeeklyStatisticsPolicy.summarize(
+            history,
+            effectiveLimit = 30,
+            trackedSince = today,
+        )
+
+        assertEquals(1, result.days.size)
+        assertEquals(today, result.days.single().date)
+        assertEquals(0, result.total)
+        assertEquals(1, result.daysUnderLimit)
+    }
+
+    @Test
     fun summarize_usesAtMostSevenDaysAndCountsZeroDaysUnderPositiveLimit() {
         val history = (0L..7L).map { offset -> today.minusDays(offset) to 0 }
 

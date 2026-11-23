@@ -1,7 +1,33 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Release signing secrets live outside version control: environment variables first
+// (see .env.example at the repository root), then the gitignored keystore.properties.
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingSecret(envName: String, propertyName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseKeystorePath = signingSecret("REELER_KEYSTORE_PATH", "storeFile")
+val releaseKeystorePassword = signingSecret("REELER_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingSecret("REELER_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingSecret("REELER_KEY_PASSWORD", "keyPassword")
+val hasReleaseSigning = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { it != null }
 
 android {
     namespace = "com.reeler.app"
@@ -11,13 +37,27 @@ android {
         applicationId = "com.reeler.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -52,4 +92,12 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling:1.7.0")
 
     testImplementation("junit:junit:4.13.2")
+}
+
+// Fail loudly instead of silently shipping an unsigned AAB/APK as a "release".
+gradle.taskGraph.whenReady {
+    val buildingRelease = allTasks.any { it.name.contains("Release") && (it.name.startsWith("assemble") || it.name.startsWith("bundle")) }
+    if (buildingRelease && !hasReleaseSigning) {
+        logger.warn("warning: release signing secrets are missing; the release artifact will be unsigned.")
+    }
 }

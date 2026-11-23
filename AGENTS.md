@@ -44,3 +44,8 @@ This repository contains the Reeler Android application in `Rebuilt/`. Use this 
 ## Repository-local Codex workflow
 
 - Invoke the bounded autonomous backlog workflow with `$loop-engineering`. Follow `.agents/skills/loop-engineering/SKILL.md`; it does not authorize commits, pushes, releases, or bypassing human approval gates.
+
+## Mobile App UI/UX Design skill
+
+- For mobile screen design, UI/UX improvements, onboarding flows, visual polish, and layout changes in Reeler, follow `.agents/skills/mobile-app-ui-design/SKILL.md`. It provides the 60/30/10 color rules, 8-point grid, thumb-zone ergonomics, peak-end emotional design, and Jetpack Compose / Material 3 conventions in `references/android-compose-conventions.md`.
+

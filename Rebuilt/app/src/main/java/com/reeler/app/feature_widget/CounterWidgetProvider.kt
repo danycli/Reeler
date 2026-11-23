@@ -12,7 +12,7 @@ import com.reeler.app.R
 import com.reeler.app.core.data.Prefs
 import com.reeler.app.ui.theme.AppTheme
 
-/** Rebuilt from the app's reels-counter widget provider. */
+/** Home-screen counter: themed card, count, remaining budget and today's progress. */
 class CounterWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(
@@ -25,6 +25,8 @@ class CounterWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+
+        private const val STATUS_ERROR = 0xFFFF7A7A.toInt()
 
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
@@ -41,25 +43,50 @@ class CounterWidgetProvider : AppWidgetProvider() {
             val theme = AppTheme.from(prefs.themeKey)
             val limit = prefs.dailyLimit.coerceAtLeast(1)
             val count = prefs.todayCount()
+            val remaining = (limit - count).coerceAtLeast(0)
+            val locked = prefs.isLocked()
+            val countingOff = !prefs.countingEnabled
 
             val views = RemoteViews(context.packageName, R.layout.widget_counter)
+            views.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme))
+
             views.setTextViewText(R.id.widget_count, count.toString())
-            views.setTextColor(R.id.widget_count, theme.accent)
+            views.setTextColor(R.id.widget_count, if (locked) STATUS_ERROR else theme.accent)
+
+            views.setTextViewText(
+                R.id.widget_remaining,
+                context.getString(R.string.widget_remaining_value, limit),
+            )
+            views.setTextColor(R.id.widget_remaining, theme.muted)
+
             views.setTextViewText(
                 R.id.widget_limit,
-                context.getString(R.string.home_limit_label, prefs.dailyLimit),
+                context.getString(R.string.widget_limit_value, limit),
             )
-            views.setTextViewText(
+            views.setTextColor(R.id.widget_limit, theme.muted)
+            views.setTextColor(R.id.widget_title, theme.muted)
+
+            val status = when {
+                countingOff -> context.getString(R.string.widget_status_counting_off)
+                locked -> context.getString(R.string.widget_status_limit_reached)
+                else -> context.getString(R.string.widget_status_remaining, remaining)
+            }
+            views.setTextViewText(R.id.widget_label, status)
+            views.setTextColor(
                 R.id.widget_label,
-                if (!prefs.countingEnabled) {
-                    context.getString(R.string.buddy_widget_label_counting_off)
-                } else {
-                    context.getString(R.string.buddy_widget_label_reels_today)
-                },
+                if (countingOff || locked) STATUS_ERROR else theme.muted,
             )
+
             views.setProgressBar(R.id.widget_progress, limit, count.coerceAtMost(limit), false)
             views.setOnClickPendingIntent(R.id.widget_root, launchIntent(context))
             return views
+        }
+
+        private fun backgroundFor(theme: AppTheme): Int = when (theme) {
+            AppTheme.PURPLE -> R.drawable.widget_bg_purple
+            AppTheme.EMERALD -> R.drawable.widget_bg_emerald
+            AppTheme.MIDNIGHT -> R.drawable.widget_bg_midnight
+            AppTheme.SUNSET -> R.drawable.widget_bg_sunset
         }
 
         private fun launchIntent(context: Context): PendingIntent =

@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +31,7 @@ data class HomeUiState(
     val averagePerDay: Double = 0.0,
     val locked: Boolean = false,
     val countingOn: Boolean = false,
+    val batteryExempt: Boolean = false,
     val perApp: Map<String, Boolean> = emptyMap(),
     val theme: AppTheme = AppTheme.PURPLE,
     val overlayAllowed: Boolean = false,
@@ -91,6 +93,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             )
                         },
+                        onRequestBatteryExemption = { requestBatteryExemption() },
                         onDismissCelebration = { celebrate = false },
                     )
                 }
@@ -101,7 +104,24 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        // The accessibility service binds a moment after it is enabled in system settings.
+        window.decorView.postDelayed({ refresh() }, SERVICE_BIND_GRACE_MS)
     }
+
+    private fun requestBatteryExemption() {
+        val request = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:$packageName"),
+        )
+        val opened = runCatching { startActivity(request) }.isSuccess
+        if (!opened) {
+            runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        }
+    }
+
+    private fun isBatteryExempt(): Boolean =
+        getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(packageName) == true
 
     private fun updateLimit(limit: Int) {
         Prefs.get(this).setDailyLimitStrict(limit)
@@ -142,7 +162,7 @@ class MainActivity : ComponentActivity() {
         val prefs = Prefs.get(this)
         val history = prefs.history(7)
         val limit = prefs.dailyLimit
-        val stats = WeeklyStatisticsPolicy.summarize(history, limit)
+        val stats = WeeklyStatisticsPolicy.summarize(history, limit, prefs.trackedSince())
         val average = if (stats.days.isNotEmpty()) stats.total.toDouble() / stats.days.size else 0.0
         ui = HomeUiState(
             count = prefs.todayCount(),
@@ -152,7 +172,8 @@ class MainActivity : ComponentActivity() {
             daysUnderLimit = stats.daysUnderLimit,
             averagePerDay = average,
             locked = prefs.isLocked(),
-            countingOn = isAccessibilityServiceEnabled(),
+            countingOn = isAccessibilityServiceEnabled() && ReelsAccessibilityService.isConnected,
+            batteryExempt = isBatteryExempt(),
             perApp = TrackedApps.all.associateWith { prefs.isAppEnabled(it) },
             theme = AppTheme.from(prefs.themeKey),
             overlayAllowed = Settings.canDrawOverlays(this),
@@ -186,5 +207,9 @@ class MainActivity : ComponentActivity() {
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
         ).orEmpty()
         return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
+    }
+
+    private companion object {
+        const val SERVICE_BIND_GRACE_MS = 800L
     }
 }

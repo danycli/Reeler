@@ -36,6 +36,7 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        isConnected = true
         Prefs.get(this).countingEnabled = true
         CounterWidgetProvider.refresh(this)
         if (overlay == null) overlay = ReelCounterOverlay(this)
@@ -221,6 +222,7 @@ class ReelsAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
+        isConnected = false
         Prefs.get(this).countingEnabled = false
         CounterWidgetProvider.refresh(this)
         overlay?.hide()
@@ -229,14 +231,24 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        isConnected = false
         Prefs.get(this).countingEnabled = false
         overlay?.hide()
         super.onDestroy()
     }
 
-    private companion object {
-        const val SCROLL_DEBOUNCE_MS = 700L
-        const val BLOCK_DELAY_MS = 350L
-        const val MAX_CONTEXT_NODES = 500
+    companion object {
+        /**
+         * True only while this process holds a bound service instance. Unlike the secure-settings
+         * list, this stays false when Android has disabled a killed service, so the UI can tell
+         * "enabled on paper" from "actually counting".
+         */
+        @Volatile
+        var isConnected: Boolean = false
+            private set
+
+        private const val SCROLL_DEBOUNCE_MS = 700L
+        private const val BLOCK_DELAY_MS = 350L
+        private const val MAX_CONTEXT_NODES = 500
     }
 }

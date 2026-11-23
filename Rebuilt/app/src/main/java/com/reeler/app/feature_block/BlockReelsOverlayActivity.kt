@@ -128,16 +128,7 @@ private fun BlockScreen(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "Normal use of Instagram, YouTube, Snapchat and Facebook " +
-                    "(Home feed, DMs, Search, Chats) stays open.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(32.dp))
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
                 Text(text = stringResource(R.string.overlay_done_cta))
             }
