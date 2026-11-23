@@ -4,7 +4,7 @@ Reeler is an Android app that counts forward short-form video scrolls in the app
 
 ## Download
 
-Grab the signed APK from the [latest release](../../releases/latest): `Reeler-1.1.0.apk`.
+Grab the signed APK from the [latest release](https://github.com/danycli/Reeler/releases/latest): `Reeler-1.1.0.apk`.
 
 1. Download the APK on your phone and open it.
 2. Allow installs from your browser/file manager when Android asks.
