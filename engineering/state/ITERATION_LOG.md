@@ -222,3 +222,11 @@ Append a dated entry after every iteration, including initialization, implementa
 - **Verification:** all three SVGs parse as valid XML; every relative `src` in the README resolves to a tracked file; all badge URLs are static shields.io endpoints so they render for a private repository (dynamic repo badges would not).
 - **Limitations:** the SVG text uses system font stacks (GitHub does not load webfonts inside `<img>`), so the wordmark falls back to the platform sans font; the rendered page was not visually inspected in a browser.
 - **Outcome:** Done; committed and pushed to `main`.
+
+## 2026-11-23 — DOC-009: Play Protect install troubleshooting
+
+- **Report:** The published 1.1.0 APK is refused by Google Play Protect on the user's phone (unknown developer + accessibility/overlay/battery permissions).
+- **Inspection:** `dist/Reeler-1.1.0.apk` verifies with APK Signature Scheme v2 (single signer `CN=Reeler`), is zipaligned, and declares only `SYSTEM_ALERT_WINDOW`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and the generated receiver permission — no internet permission, no third-party SDKs. The block is a Play Protect trust verdict on an independent certificate, not a packaging defect.
+- **Changes:** added a collapsible "If Play Protect blocks the install" block to the README install section (allow once, pause scanning, `adb install`, package-conflict fallback) and appended a shorter version to the `v1.1.0` release notes via the GitHub API. Installed the same APK over adb on the Infinix X6812 to prove it installs when the Play Protect path is bypassed.
+- **Limitation:** Play Protect verdicts are certificate-based and cannot be cleared from the app side; only distribution through Google Play removes the warning permanently.
+- **Outcome:** Done.

@@ -163,6 +163,38 @@ A single design system across every surface: Space Grotesk for numbers and headi
 > **Signature note:** this build uses a new release key. If Android reports a signature mismatch over an older install, uninstall the old build first — that clears its local counts.
 
 <details>
+  <summary><b>🛡️ If Play Protect blocks the install</b></summary>
+
+  <br/>
+
+Reeler declares the **Accessibility service**, **overlay** and **battery-optimisation exemption** permissions, and it is signed by an independent developer instead of being distributed through Google Play. Play Protect treats that combination as unverified and can stop the install with *“Unsafe app blocked”* or *“App scan recommended”*.
+
+The APK is not the problem — it is v2-signed, zipaligned, declares no internet permission and contains no third-party SDKs. Play Protect is making a trust decision about an unknown signing certificate. Pick whichever route your screen offers:
+
+**A — Allow it once**
+1. On the Play Protect dialog tap **More details** (some builds label it **Details** or **Learn more**).
+2. Tap **Install anyway**. The dialog then finishes the normal package install.
+
+**B — Pause scanning for the install**
+1. Play Store → profile picture → **Play Protect** → ⚙️ **Settings**.
+2. Turn off **Scan apps with Play Protect**.
+3. Install the APK.
+4. Turn scanning back on — Reeler keeps working either way.
+
+**C — Install over USB**
+```sh
+adb install -r Reeler-1.1.0.apk
+```
+adb installs bypass Play Protect scanning entirely.
+
+**D — If the button is missing**
+Use the `adb install` route above. If the dialog says the app conflicts with an existing package, an older build with a different signature is still installed: `adb uninstall com.reeler.app` first (this clears local counts).
+
+> A Play Protect verdict is tied to the certificate and can only be removed permanently by publishing through Google Play. Every APK built from this repository carries the same local certificate, so the warning will reappear on each new sideloaded version.
+
+</details>
+
+<details>
   <summary><b>📦 Release integrity</b></summary>
 
   <br/>
