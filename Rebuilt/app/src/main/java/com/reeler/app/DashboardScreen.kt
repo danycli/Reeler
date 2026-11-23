@@ -155,7 +155,7 @@ fun DashboardScreen(
             TimeReclaimedSection(state)
 
             Text(
-                text = "Reeler 1.0.0",
+                text = if (state.appVersion.isBlank()) "Reeler" else "Reeler ${state.appVersion}",
                 style = ReelerTextStyles.eyebrow,
                 color = ReelerTokens.muted,
                 modifier = Modifier.padding(start = 2.dp),

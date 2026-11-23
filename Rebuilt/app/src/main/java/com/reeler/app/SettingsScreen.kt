@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reeler.app.core.data.PillDisplayMode
 import com.reeler.app.core.domain.TrackedApps
+import com.reeler.app.ui.BrandMarks
 import com.reeler.app.ui.Caption
 import com.reeler.app.ui.CircleIconButton
 import com.reeler.app.ui.Hairline
@@ -47,6 +48,7 @@ import com.reeler.app.ui.PrimaryButton
 import com.reeler.app.ui.ReelerCard
 import com.reeler.app.ui.ReelerSlider
 import com.reeler.app.ui.SectionLabel
+import com.reeler.app.ui.StatusPill
 import com.reeler.app.ui.theme.AppTheme
 import com.reeler.app.ui.theme.ReelerTextStyles
 import com.reeler.app.ui.theme.ReelerTokens
@@ -61,6 +63,9 @@ fun SettingsScreen(
     onToggleCelebration: (Boolean) -> Unit,
     onToggleApp: (String, Boolean) -> Unit,
     onSetBaseline: (Int) -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onToggleAutoCheck: (Boolean) -> Unit,
+    onShowUpdate: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
     Column(
@@ -87,12 +92,19 @@ fun SettingsScreen(
 
         HabitBaselineSection(state = state, onSetBaseline = onSetBaseline)
 
+        AppUpdatesSection(
+            state = state,
+            onCheckForUpdates = onCheckForUpdates,
+            onToggleAutoCheck = onToggleAutoCheck,
+            onShowUpdate = onShowUpdate,
+        )
+
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Reeler 1.0.0",
+                text = "Reeler ${state.appVersion}",
                 style = ReelerTextStyles.eyebrow,
                 color = ReelerTokens.muted,
             )
@@ -486,7 +498,7 @@ private fun PlatformRow(
     isLastActive: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val brand = brandColor(pkg)
+    val brand = BrandMarks.color(pkg)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -502,7 +514,7 @@ private fun PlatformRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(brandIconRes(pkg)),
+                painter = painterResource(BrandMarks.icon(pkg)),
                 contentDescription = null,
                 tint = brand,
                 modifier = Modifier.size(21.dp),
@@ -511,7 +523,7 @@ private fun PlatformRow(
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = labelFor(pkg),
+                text = BrandMarks.label(pkg),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -598,28 +610,84 @@ private fun HabitBaselineSection(state: HomeUiState, onSetBaseline: (Int) -> Uni
     }
 }
 
-private fun labelFor(pkg: String): String = when (pkg) {
-    TrackedApps.INSTAGRAM -> "Instagram Reels"
-    TrackedApps.FACEBOOK -> "Facebook Reels"
-    TrackedApps.YOUTUBE -> "YouTube Shorts"
-    TrackedApps.SNAPCHAT -> "Snapchat Spotlight"
-    else -> "Reeler"
+@Composable
+private fun AppUpdatesSection(
+    state: HomeUiState,
+    onCheckForUpdates: () -> Unit,
+    onToggleAutoCheck: (Boolean) -> Unit,
+    onShowUpdate: () -> Unit,
+) {
+    val available = state.updateAvailableVersion
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionLabel(text = "App updates")
+        ReelerCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Reeler",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ReelerTokens.muted,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "v${state.appVersion}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                if (available != null) {
+                    StatusPill(
+                        label = "v$available ready",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    StatusPill(label = "Up to date", tint = ReelerTokens.muted)
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Hairline()
+            Spacer(Modifier.height(12.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Check automatically",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "20 s after launch, then every 6 hours",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ReelerTokens.muted,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Switch(
+                    checked = state.autoCheckUpdates,
+                    onCheckedChange = onToggleAutoCheck,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+            PrimaryButton(
+                text = if (available != null) "Install v$available" else "Check for updates",
+                onClick = if (available != null) onShowUpdate else onCheckForUpdates,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            state.updateStatus?.let { message ->
+                Spacer(Modifier.height(10.dp))
+                Caption(message)
+            }
+        }
+    }
 }
 
-private fun brandIconRes(pkg: String): Int = when (pkg) {
-    TrackedApps.INSTAGRAM -> R.drawable.ic_brand_instagram
-    TrackedApps.FACEBOOK -> R.drawable.ic_brand_facebook
-    TrackedApps.YOUTUBE -> R.drawable.ic_brand_youtube
-    TrackedApps.SNAPCHAT -> R.drawable.ic_brand_snapchat
-    else -> R.drawable.ic_settings
-}
 
-/** Official brand colours, toned for a dark surface. */
-private fun brandColor(pkg: String): Color = when (pkg) {
-    TrackedApps.INSTAGRAM -> Color(0xFFFF3D82)
-    TrackedApps.FACEBOOK -> Color(0xFF4B8CFF)
-    TrackedApps.YOUTUBE -> Color(0xFFFF4A4A)
-    TrackedApps.SNAPCHAT -> Color(0xFFFFE420)
-    else -> Color(0xFFB69CFF)
-}
 

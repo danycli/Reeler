@@ -2,13 +2,14 @@
 
 **Last updated:** 2026-11-23
 **Project:** Reeler (`Rebuilt/`)
-**Active task:** None (UI-BRAND-006 completed this iteration)
+**Active task:** None (UI-ONBOARD-011 completed this iteration)
 
 ## Baseline
 
 - One Android application module: `:app`.
 - Kotlin / Jetpack Compose; a single `MainActivity` routes onboarding, the dashboard, and the settings screen.
-- Build configuration: AGP 9.1.0; Compose compiler plugin 2.2.10; Gradle wrapper 9.3.1; compile/target SDK 36; min SDK 29; Java/Kotlin 17.
+- Build configuration: AGP 9.1.0; Compose compiler plugin 2.2.10; Gradle wrapper 9.3.1; compile/target SDK 36; min SDK 29; Java/Kotlin 17; app version 1.2.0 (versionCode 3).
+- Release artifacts: `dist/Reeler-1.2.0.apk` (v2-signed with `CN=Reeler`, zipaligned, SHA-256 `cd20d0cb5667ac12f603426808ba2f1afb16a2f62f68842accb5caa9cf581527`), `dist/Reeler-1.2.0-play.aab` for Play internal testing, and `dist/install-reeler.bat` for adb installs. `dist/` is gitignored.
 - Local-only `SharedPreferences` (`Prefs`); no database, navigation framework, DI, or third-party UI libraries.
 
 ## Strict mode
@@ -31,7 +32,7 @@
 - Guarded platforms use the real brand glyphs (Simple Icons, CC0) tinted with each platform's colour on rounded badges.
 - Floating counter: capsule with a 30 dp progress ring, Space Grotesk count and `/ limit` (or `left`), accent border, in-place updates.
 - Widget: app-type-scale layout with REELER wordmark, LIMIT chip, tabular count, status line and slim rail; four theme-aware backgrounds selected by the provider; status reflects `left today` / `limit reached` / `counting is off`.
-- Not yet redesigned: onboarding still uses default M3 sliders and pill buttons.
+- Onboarding (UI-ONBOARD-011): fixed header with `REELER` kicker, `01 / 04` numeral counter and a three-state step rail (current / done / upcoming); scrolling content between the header and the action bar; hydration using the real brand glyph tiles, the shared `ReelerCard` border language, `ReelerSlider` for both sliders, `MetricCell` + `MetricDivider` for the weekly/monthly/yearly projection; and a bottom action bar (hairline, `PrimaryButton`, optional `Back`, `navigationBarsPadding`) that keeps the CTA in the thumb zone. Brand labels/glyphs/colours now live in `ui/BrandMarks.kt`, shared with Settings. All four steps walked on device; captures in `shots/onboarding-*.png`. The run exposed a projection bug — `ReelProjectionsPolicy.calculate()` was fed weekly/monthly/yearly totals instead of the daily count, so step 4 read 111,020 hrs a year for 75 reels/day; it now computes from the daily estimate once and reads ~5.8 / ~25 / ~304.2 hrs.
 - Settings screen: strict limit, theme, pill format, celebration toggle, guarded platforms (min 1), habit baseline, strict-rule summary, and focus reminders.
 
 ## Service reliability
@@ -40,11 +41,26 @@
 - Dashboard shows "Counting is off" (re-enable action) when counting is not live, and "Keep counting reliable" with an "Allow background" action while the app is not battery-exempt. `MainActivity` requests `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` for its own package (fallback: the optimisation settings list) and refreshes 800 ms after resume so a just-enabled service is picked up.
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is declared; it is acceptable for this locally distributed build but restricted on Google Play.
 
+## In-app updates
+
+- `core/update/UpdateService` reads `https://api.github.com/repos/danycli/Reeler/releases/latest`, ignores drafts/prereleases, compares the tag with the installed `versionName` (`UpdateVersion`), and picks the APK asset by name (`*release*` > `*universal*` > any `.apk`).
+- `ReleaseNotesParser` produces up to four bullets (structured `<!-- update ... -->` block, else cleaned markdown bullets) for `feature_update/UpdateDialog`.
+- Download: HTTPS only, `.part` file with 0–100 progress, byte-count validation, SHA-256 against the release's checksum asset when present, and an APK signing-certificate match against the installed package before the `FileProvider` install intent.
+- Cadence: first check 20 s after launch, then every 6 h, gated by `Prefs.autoCheckUpdates`; `lastUpdateCheckMs` throttles and `lastDismissedUpdateVersion` suppresses repeat notices for a version the user deferred.
+- Settings → App updates shows the running version, an up-to-date / `vX ready` pill, the auto-check switch, a check/install action and the last result message.
+- The installer needs `REQUEST_INSTALL_PACKAGES`; without the grant the dialog explains it and opens `ACTION_MANAGE_UNKNOWN_APP_SOURCES`.
+- The repository is private, so anonymous release reads return 404 and every check currently ends in "No public releases published on GitHub yet." `UpdateService.API_URL` is the single place to repoint at a public manifest.
+- Device-tested against a public fixture (`markusfisch/ShaderEditor` 2.36.3 + 3.5 MB APK): notice, release-note bullet, card state, download, package/signature refusal (`The downloaded app does not match Reeler.`), `Later` persistence, 20 s background check, 6 h throttle, and the 404 message all behave as intended.
+- Untested end to end: handing a valid APK to the system installer (needs a newer Reeler-signed APK), a visible download percentage, and the checksum-mismatch branch on device.
+- Fixed during the run: `DashboardScreen` printed a hardcoded `Reeler 1.0.0`; it now reads `state.appVersion`.
+
 ## Testing
 
 - JUnit 4 local tests: `DailyLimitPolicy`, `StrictLimitPolicy` (canUpdateDailyLimit), `SessionPolicy`, `ShortVideoFeedPolicy`, `TimeSavedPolicy`, `ReelProjectionsPolicy`, `WeeklyGoalPolicy`, `WeeklyStatisticsPolicy`, and the harness test.
 - Unit-test command from `Rebuilt/`: `.\gradlew.bat testDebugUnitTest`.
-- 39 tests, 0 failures (includes the fresh-install `trackedSince` regression case).
+- `UpdateVersion` (tag parsing, newer-than, normalization) and `ReleaseNotesParser` (structured block, markdown cleaning, filtering).
+- `UpdateService` asset rules (`apkPriority`, `isChecksumAsset`, `parseChecksum`) — added during the device test run.
+- 53 tests, 0 failures (includes the fresh-install `trackedSince` regression case).
 
 ## Verification baseline
 
@@ -68,4 +84,4 @@
 
 ## Working tree note
 
-`shots/` holds the final UI captures referenced by the README; the older `screenshots/` set was removed in REL-007. Release signing material (`Rebuilt/release.keystore`, `Rebuilt/keystore.properties`, `.env`) is local-only and must never be committed.
+`shots/` holds the final UI captures referenced by the README; the older `screenshots/` set was removed in REL-007. UPDATE-010 added `core/update/`, `feature_update/UpdateDialog.kt`, `res/xml/update_file_paths.xml`, two test classes, manifest permissions/provider and the README permission wording; these are uncommitted with no version bump. The test phone currently holds the debug build; the finished release APK is at `Rebuilt/app/build/outputs/apk/release/app-release.apk` and was not installed because the device disconnected. Release signing material (`Rebuilt/release.keystore`, `Rebuilt/keystore.properties`, `.env`) is local-only and must never be committed.

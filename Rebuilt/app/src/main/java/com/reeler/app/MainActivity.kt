@@ -4,23 +4,34 @@ import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import com.reeler.app.core.data.PillDisplayMode
 import com.reeler.app.core.data.Prefs
 import com.reeler.app.core.domain.TrackedApps
 import com.reeler.app.core.domain.WeeklyGoalPolicy
 import com.reeler.app.core.domain.WeeklyStatistics
 import com.reeler.app.core.domain.WeeklyStatisticsPolicy
+import com.reeler.app.core.update.UpdateInfo
+import com.reeler.app.core.update.UpdateService
+import com.reeler.app.core.update.UpdateStep
+import com.reeler.app.feature_update.UpdateDialog
 import com.reeler.app.feature_widget.CounterWidgetProvider
 import com.reeler.app.services.ReelsAccessibilityService
 import com.reeler.app.ui.theme.AppTheme
 import com.reeler.app.ui.theme.ReelerTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class HomeUiState(
     val count: Int = 0,
@@ -41,6 +52,10 @@ data class HomeUiState(
     val pillDisplayMode: PillDisplayMode = PillDisplayMode.FRACTION,
     val celebrationEnabled: Boolean = true,
     val weeklyStats: WeeklyStatistics = WeeklyStatistics(emptyList(), 0, 0),
+    val appVersion: String = "",
+    val autoCheckUpdates: Boolean = true,
+    val updateStatus: String? = null,
+    val updateAvailableVersion: String? = null,
 )
 
 class MainActivity : ComponentActivity() {
@@ -49,6 +64,25 @@ class MainActivity : ComponentActivity() {
     private var appTheme by mutableStateOf(AppTheme.PURPLE)
     private var showSettings by mutableStateOf(false)
     private var celebrate by mutableStateOf(false)
+
+    private val updates by lazy { UpdateService(this) }
+    private val updateHandler = Handler(Looper.getMainLooper())
+
+    private var pendingUpdate: UpdateInfo? by mutableStateOf(null)
+    private var showUpdateDialog by mutableStateOf(false)
+    private var updateStep by mutableStateOf(UpdateStep.IDLE)
+    private var updatePercent by mutableIntStateOf(0)
+    private var updateMessage: String? by mutableStateOf(null)
+    private var updateStatus: String? by mutableStateOf(null)
+    private var checkingForUpdates = false
+
+    /** Background cadence: first check 20 s after launch, then every six hours. */
+    private val autoCheck = object : Runnable {
+        override fun run() {
+            maybeAutoCheckForUpdates()
+            updateHandler.postDelayed(this, UpdateService.CHECK_INTERVAL_MS)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +111,9 @@ class MainActivity : ComponentActivity() {
                         onToggleCelebration = { enabled -> updateCelebration(enabled) },
                         onToggleApp = { pkg, enabled -> updateAppToggle(pkg, enabled) },
                         onSetBaseline = { daily -> updateBaseline(daily) },
+                        onCheckForUpdates = { checkForUpdates(manual = true) },
+                        onToggleAutoCheck = { enabled -> updateAutoCheck(enabled) },
+                        onShowUpdate = { if (pendingUpdate != null) showUpdateDialog = true },
                     )
                     else -> DashboardScreen(
                         state = ui,
@@ -97,8 +134,22 @@ class MainActivity : ComponentActivity() {
                         onDismissCelebration = { celebrate = false },
                     )
                 }
+
+                pendingUpdate?.takeIf { showUpdateDialog }?.let { update ->
+                    UpdateDialog(
+                        update = update,
+                        step = updateStep,
+                        percent = updatePercent,
+                        statusMessage = updateMessage,
+                        onUpdate = { startUpdate(update) },
+                        onLater = { dismissUpdate(update) },
+                        onOpenReleaseNotes = { updates.openReleasePage(update.htmlUrl) },
+                        installInApp = updates.canSelfInstall(),
+                    )
+                }
             }
         }
+        updateHandler.postDelayed(autoCheck, UpdateService.FIRST_CHECK_DELAY_MS)
     }
 
     override fun onResume() {
@@ -107,6 +158,125 @@ class MainActivity : ComponentActivity() {
         // The accessibility service binds a moment after it is enabled in system settings.
         window.decorView.postDelayed({ refresh() }, SERVICE_BIND_GRACE_MS)
     }
+
+    override fun onDestroy() {
+        updateHandler.removeCallbacks(autoCheck)
+        super.onDestroy()
+    }
+
+    // ---------------------------------------------------------------- updates
+
+    private fun maybeAutoCheckForUpdates() {
+        if (!Prefs.get(this).autoCheckUpdates) return
+        val last = Prefs.get(this).lastUpdateCheckMs
+        if (last > 0L && System.currentTimeMillis() - last < UpdateService.CHECK_INTERVAL_MS) return
+        checkForUpdates(manual = false)
+    }
+
+    private fun checkForUpdates(manual: Boolean) {
+        if (checkingForUpdates) return
+        checkingForUpdates = true
+        if (manual) {
+            updateStatus = "Checking for updates…"
+            refresh()
+        }
+        val current = updates.currentVersion()
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { updates.check(current) }
+            val prefs = Prefs.get(this@MainActivity)
+            prefs.lastUpdateCheckMs = result.checkedAt
+            checkingForUpdates = false
+            updateStatus = result.message
+
+            val found = result.update
+            if (found != null) {
+                pendingUpdate = found
+                updateStep = UpdateStep.IDLE
+                updatePercent = 0
+                updateMessage = null
+                if (manual || prefs.lastDismissedUpdateVersion != found.version) {
+                    showUpdateDialog = true
+                }
+            }
+            refresh()
+        }
+    }
+
+    private fun startUpdate(update: UpdateInfo) {
+        if (updateStep == UpdateStep.DOWNLOADING || updateStep == UpdateStep.INSTALLING) return
+        // Play builds are not allowed to install APKs, so they hand the user to the release page.
+        if (!updates.canSelfInstall()) {
+            updateMessage = "Updates for this build come from Google Play. Opening the release page…"
+            updates.openReleasePage(update.htmlUrl)
+            return
+        }
+        if (!updates.isInstallPermissionGranted()) {
+            updateStep = UpdateStep.FAILED
+            updateMessage = "Allow Reeler to install unknown apps, then tap Update now again."
+            updates.openInstallPermissionSettings()
+            return
+        }
+
+        updateStep = UpdateStep.DOWNLOADING
+        updatePercent = 0
+        updateMessage = "Downloading update… 0%"
+        lifecycleScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                updates.downloadApk(update) { percent ->
+                    runOnUiThread {
+                        updatePercent = percent
+                        updateMessage = if (percent < 100) {
+                            "Downloading update… $percent%"
+                        } else {
+                            "Verifying update…"
+                        }
+                    }
+                }
+            }
+            when (outcome) {
+                is UpdateService.DownloadOutcome.Success -> {
+                    updateStep = UpdateStep.INSTALLING
+                    updateMessage = "Opening the installer…"
+                    val launched = updates.install(outcome.apk)
+                    if (!launched) {
+                        updateStep = UpdateStep.FAILED
+                        updateMessage = "Allow installs for Reeler to finish updating."
+                    } else {
+                        showUpdateDialog = false
+                    }
+                }
+                is UpdateService.DownloadOutcome.Failure -> {
+                    updateStep = UpdateStep.FAILED
+                    updateMessage = outcome.message
+                }
+                UpdateService.DownloadOutcome.Cancelled -> {
+                    updateStep = UpdateStep.CANCELLED
+                    updateMessage = "Update cancelled."
+                }
+            }
+            refresh()
+        }
+    }
+
+    private fun dismissUpdate(update: UpdateInfo) {
+        Prefs.get(this).lastDismissedUpdateVersion = update.version
+        showUpdateDialog = false
+        updateStep = UpdateStep.IDLE
+        updatePercent = 0
+        updateMessage = null
+        refresh()
+    }
+
+    private fun updateAutoCheck(enabled: Boolean) {
+        Prefs.get(this).autoCheckUpdates = enabled
+        if (enabled) {
+            updateStatus = null
+            maybeAutoCheckForUpdates()
+        }
+        refresh()
+    }
+
+    // ---------------------------------------------------------------- settings
 
     private fun requestBatteryExemption() {
         val request = Intent(
@@ -183,6 +353,10 @@ class MainActivity : ComponentActivity() {
             pillDisplayMode = prefs.pillDisplayMode,
             celebrationEnabled = prefs.celebrationEnabled,
             weeklyStats = stats,
+            appVersion = updates.currentVersion(),
+            autoCheckUpdates = prefs.autoCheckUpdates,
+            updateStatus = updateStatus,
+            updateAvailableVersion = pendingUpdate?.version,
         )
         appTheme = ui.theme
         maybeCelebrate(prefs, stats)

@@ -83,6 +83,27 @@ class Prefs private constructor(context: Context) {
             sp.edit().putBoolean(KEY_COUNTING_ENABLED, value).apply()
         }
 
+    /** Whether the app may check GitHub releases for updates in the background. */
+    var autoCheckUpdates: Boolean
+        get() = sp.getBoolean(KEY_AUTO_CHECK_UPDATES, true)
+        set(value) {
+            sp.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply()
+        }
+
+    /** Epoch millis of the last update check, used to throttle the 6-hour background interval. */
+    var lastUpdateCheckMs: Long
+        get() = sp.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) {
+            sp.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
+        }
+
+    /** Version the user tapped "Later" on, so the same update is not offered twice. */
+    var lastDismissedUpdateVersion: String
+        get() = sp.getString(KEY_DISMISSED_UPDATE, "") ?: ""
+        set(value) {
+            sp.edit().putString(KEY_DISMISSED_UPDATE, value).apply()
+        }
+
     /** Epoch day of the last 7-day streak celebration so it fires at most once per day. */
     var lastCelebratedEpochDay: Long
         get() = sp.getLong(KEY_LAST_CELEBRATED, 0L)
@@ -174,6 +195,9 @@ class Prefs private constructor(context: Context) {
         private const val KEY_CELEBRATION_ENABLED = "celebration_enabled"
         private const val KEY_COUNTING_ENABLED = "counting_enabled"
         private const val KEY_LAST_CELEBRATED = "last_celebrated_day"
+        private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
+        private const val KEY_LAST_UPDATE_CHECK = "last_update_check_ms"
+        private const val KEY_DISMISSED_UPDATE = "dismissed_update_version"
         private const val KEY_TRACKED_SINCE = "tracked_since"
         private const val KEY_COUNT = "count_"
         private const val KEY_APP = "app_"
