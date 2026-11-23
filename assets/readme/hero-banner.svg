@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="100%" height="100%" role="img" aria-label="Reeler — count the reels you watch, keep the hours you meant to">
+  <defs>
+    <linearGradient id="heroBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#30363d" stop-opacity="0.25" />
+      <stop offset="35%" stop-color="#7c3aed" stop-opacity="0.65" />
+      <stop offset="70%" stop-color="#6366f1" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#30363d" stop-opacity="0.25" />
+    </linearGradient>
+    <radialGradient id="heroGlow" cx="22%" cy="-10%" r="70%">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#090d16" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="heroAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+    <linearGradient id="heroRule" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.9" />
+      <stop offset="55%" stop-color="#6366f1" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#30363d" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <style>
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'SF Pro Display', Roboto, Helvetica, Arial, sans-serif; }
+  </style>
+
+  <rect width="1200" height="300" rx="22" fill="#090d16" />
+  <rect width="1200" height="300" rx="22" fill="url(#heroGlow)" />
+  <rect width="1198" height="298" x="1" y="1" rx="21" fill="none" stroke="url(#heroBorder)" stroke-width="1.2" />
+
+  <!-- left: identity -->
+  <rect x="64" y="74" width="42" height="3" rx="1.5" fill="url(#heroAccent)" />
+  <text x="64" y="112" class="mono" font-size="11" letter-spacing="4.2" fill="#a78bfa">ANDROID &#8226; LOCAL-FIRST &#8226; NO ACCOUNTS</text>
+  <text x="62" y="192" class="sans" font-size="66" font-weight="800" letter-spacing="2.5" fill="#f8fafc">REELER</text>
+  <text x="64" y="226" class="sans" font-size="15" fill="#94a3b8">Count the reels you watch. Keep the hours you meant to.</text>
+
+  <!-- right: counters -->
+  <g class="mono">
+    <rect x="742" y="96" width="1" height="112" fill="#30363d" opacity="0.7" />
+    <rect x="880" y="96" width="1" height="112" fill="#30363d" opacity="0.7" />
+    <rect x="1018" y="96" width="1" height="112" fill="#30363d" opacity="0.7" />
+
+    <text x="790" y="150" text-anchor="middle" font-size="32" font-weight="700" fill="#f8fafc">04</text>
+    <text x="790" y="176" text-anchor="middle" font-size="10" letter-spacing="1.8" fill="#64748b">APPS TRACKED</text>
+
+    <text x="928" y="150" text-anchor="middle" font-size="32" font-weight="700" fill="#f8fafc">01</text>
+    <text x="928" y="176" text-anchor="middle" font-size="10" letter-spacing="1.8" fill="#64748b">DAILY LIMIT</text>
+
+    <text x="1066" y="150" text-anchor="middle" font-size="32" font-weight="700" fill="#f8fafc">00</text>
+    <text x="1066" y="176" text-anchor="middle" font-size="10" letter-spacing="1.8" fill="#64748b">CLOUD CALLS</text>
+  </g>
+
+  <rect x="64" y="262" width="1072" height="1.4" fill="url(#heroRule)" />
+</svg>

@@ -1,71 +1,204 @@
-# Reeler
+<!-- ================================================================= -->
+<!-- REELER — ANDROID REEL & SHORTS COUNTER                            -->
+<!-- Count the reels you watch. Keep the hours you meant to.           -->
+<!-- ================================================================= -->
 
-Reeler is an Android app that counts forward short-form video scrolls in the apps you choose — Instagram Reels, Facebook Reels, YouTube Shorts and Snapchat Spotlight — and blocks them once you reach your daily allowance.
+<div align="center">
 
-## Download
+<img src="assets/readme/reeler-logo.png" alt="Reeler" width="104" />
 
-Grab the signed APK from the [latest release](https://github.com/danycli/Reeler/releases/latest): `Reeler-1.1.0.apk`.
+<br/><br/>
 
-1. Download the APK on your phone and open it.
-2. Allow installs from your browser/file manager when Android asks.
-3. Open Reeler, then enable the accessibility service and (optionally) the overlay permission.
+<img src="assets/readme/hero-banner.svg" alt="Reeler — count the reels you watch, keep the hours you meant to" width="100%" />
 
-Reeler needs Android 10 (API 29) or newer. The APK is signed with a local release key, so uninstall any older build first if Android reports a signature mismatch.
+<br/><br/>
 
-## Screenshots
+<a href="https://github.com/danycli/Reeler/releases/latest"><img src="https://img.shields.io/badge/Download-APK_18.5_MB-7c3aed?style=flat-square&logo=android&logoColor=white" alt="Download APK" /></a>
+&nbsp;
+<img src="https://img.shields.io/badge/Version-1.1.0-1e293b?style=flat-square&logo=git&logoColor=a78bfa" alt="Version 1.1.0" />
+&nbsp;
+<img src="https://img.shields.io/badge/Platform-Android_10+-3ddc84?style=flat-square&logo=android&logoColor=black" alt="Android 10+" />
+&nbsp;
+<img src="https://img.shields.io/badge/Language-Kotlin-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
+&nbsp;
+<img src="https://img.shields.io/badge/UI-Jetpack_Compose-4285f4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
+&nbsp;
+<img src="https://img.shields.io/badge/Data-Local_Only-10b981?style=flat-square&logo=sqlite&logoColor=white" alt="Local only" />
 
-| Dashboard | Settings | Floating counter |
-| --- | --- | --- |
-| ![Dashboard](shots/ui-final-dashboard.png) | ![Settings](shots/ui-final-settings.png) | ![Floating counter](shots/ui-final-pill.jpg) |
+<br/><br/>
 
-| Guarded platforms | Limit reached | Home-screen widget |
-| --- | --- | --- |
-| ![Brands](shots/ui-final-brands.png) | ![Locked](shots/ui-final-locked.png) | ![Widget](shots/ui-final-widget.jpg) |
+<em>"A limit you can see beats a limit you meant to keep."</em>
 
-## What's inside
+<br/><br/>
 
-- **Live dashboard** — a single daily/weekly trend chart, a budget dial for today's allowance, and honest placeholders on a fresh install.
-- **Real platform branding** — Instagram, Facebook, YouTube and Snapchat glyphs on tinted tiles in the platform list.
-- **Floating counter pill** — a compact progress ring with the remaining count, shown only while a recognised Reels/Shorts/Spotlight feed is active.
-- **Home-screen widget** — themed card with remaining count, limit and status line, in all four app themes.
-- **Focused settings** — grouped sections, a custom slider, and save buttons that only appear when something changed.
-- **Themes** — Purple, Emerald, Midnight and Sunset, each with its own surface and accent palette.
-- **Limit enforcement** — blocking screen with "Done for now" and "Scroll More" (five bonus reels), plus a 15-minute break.
+</div>
 
-## Project layout and toolchain
+<img src="assets/readme/divider.svg" width="100%" />
 
-- Open the Android Gradle project in [`Rebuilt/`](Rebuilt/); the application module is `:app`.
-- Android Gradle Plugin: 9.1.0.
-- Gradle wrapper: 9.3.1 (`Rebuilt/gradle/wrapper/gradle-wrapper.properties`).
-- Compose compiler plugin: 2.2.10.
-- Android SDK: compile/target 36; minimum supported API level 29.
-- Java and Kotlin bytecode target: 17. Use an installed JDK compatible with the configured Android Gradle Plugin and an Android SDK with the required platforms/build tools.
+## ⚡ What Reeler Is
 
-You can open `Rebuilt/` directly in Android Studio and allow Gradle sync to complete. No separate project-level build is needed from the repository root.
+Reeler is a native Android app that **counts the short-form videos you scroll past** — Instagram Reels, Facebook Reels, YouTube Shorts, Snapchat Spotlight — and **stops the feed when you hit your daily allowance**.
 
-## Build and test
+It is not a screen-time dashboard that tells you about yesterday. It sits on the gesture itself: one swipe forward is one reel, counted the moment it happens, with a floating counter over the video, a home-screen widget, and a blocking screen that offers five bonus reels or the exit.
 
-Run commands from `Rebuilt/`.
+No account, no sign-in, no server. Every number lives on your phone.
 
-Windows PowerShell:
+<br/>
 
-```powershell
-.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon
-```
+<table>
+  <tr>
+    <td width="33.3%" valign="top">
+      <h4>🎯 Count What Matters</h4>
+      <p>Forward scrolls inside recognised Reels, Shorts and Spotlight feeds only. Other screens, stories and messages are ignored, and detection fails closed.</p>
+    </td>
+    <td width="33.3%" valign="top">
+      <h4>🛑 Enforce Gently</h4>
+      <p>A strict daily limit with a blocking screen, a 15-minute break, and five bonus reels when you decide the day is not over yet.</p>
+    </td>
+    <td width="33.3%" valign="top">
+      <h4>🔒 Stay Local</h4>
+      <p>Settings and day-keyed counts are stored in <code>SharedPreferences</code>. Nothing leaves the device, no analytics, no third-party SDKs.</p>
+    </td>
+  </tr>
+</table>
 
-macOS/Linux:
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
+## 📱 Inside The App
+
+A single design system across every surface: Space Grotesk for numbers and headings, Inter for everything you read, hairline dividers instead of boxes, and four themes — Purple, Emerald, Midnight and Sunset.
+
+<br/>
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="shots/ui-final-dashboard.png" alt="Dashboard with budget dial and trend chart" width="100%" />
+      <br/>
+      <b>Dashboard</b>
+      <br/>
+      <sub>A ticked budget dial for today, one Daily / Weekly trend chart, and time reclaimed from the reels you did not watch.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="shots/ui-final-settings.png" alt="Settings with grouped sections" width="100%" />
+      <br/>
+      <b>Settings</b>
+      <br/>
+      <sub>Grouped sections, a custom limit slider, theme tiles, a live pill preview, and save buttons that appear only when something changed.</sub>
+    </td>
+  </tr>
+</table>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="33.3%" valign="top" align="center">
+      <img src="shots/ui-final-brands.png" alt="Guarded platforms with real app logos" width="100%" />
+      <br/>
+      <b>Guarded Platforms</b>
+      <br/>
+      <sub>Real Instagram, Facebook, YouTube and Snapchat marks on brand-tinted tiles.</sub>
+    </td>
+    <td width="33.3%" valign="top" align="center">
+      <img src="shots/ui-final-pill.jpg" alt="Floating counter over a reel" width="100%" />
+      <br/>
+      <b>Floating Counter</b>
+      <br/>
+      <sub>A progress ring and the remaining count, shown only while a recognised feed is open.</sub>
+    </td>
+    <td width="33.3%" valign="top" align="center">
+      <img src="shots/ui-final-widget.jpg" alt="Home-screen widget" width="100%" />
+      <br/>
+      <b>Home-Screen Widget</b>
+      <br/>
+      <sub>Remaining count, limit and a status line, themed to match the app.</sub>
+    </td>
+  </tr>
+</table>
+
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
+## 🛠️ Built With
+
+<p>
+  <img src="https://img.shields.io/badge/Kotlin_2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/Jetpack_Compose_1.7-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
+  <img src="https://img.shields.io/badge/Material_3-6750A4?style=flat-square&logo=materialdesign&logoColor=white" alt="Material 3" />
+  <img src="https://img.shields.io/badge/Android_Gradle_Plugin_9.1-3DDC84?style=flat-square&logo=gradle&logoColor=black" alt="AGP" />
+  <img src="https://img.shields.io/badge/compileSdk_36-1e293b?style=flat-square&logo=android&logoColor=3DDC84" alt="compileSdk 36" />
+  <img src="https://img.shields.io/badge/JUnit_4-25A162?style=flat-square&logo=junit5&logoColor=white" alt="JUnit 4" />
+</p>
+
+- **Runtime**: single-module Android app, JDK 17 bytecode, Kotlin 2.2 with the Compose compiler plugin.
+- **System integrations**: `AccessibilityService` (counting and enforcement), `SYSTEM_ALERT_WINDOW` overlay (floating pill), `AppWidgetProvider` + `RemoteViews` (home-screen widget).
+- **Persistence**: `SharedPreferences` through a typed `Prefs` helper; day-keyed counts (`count_<epochDay>`), effective limit, theme, `tracked_since`.
+- **Design system**: bundled OFL typefaces (Space Grotesk, Inter), `ReelerTokens` for depth and rules, shared components in `ui/ReelerComponents.kt`.
+- **Assets**: platform glyphs from [Simple Icons](https://simpleicons.org) (CC0 1.0) as vector drawables; no PNG density buckets.
+
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
+## 🚀 Install
+
+<br/>
+
+<a href="https://github.com/danycli/Reeler/releases/latest">
+  <img src="https://img.shields.io/badge/Download_Reeler_1.1.0-APK-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="Download Reeler 1.1.0" />
+</a>
+
+<br/><br/>
+
+1. Download `Reeler-1.1.0.apk` from the [latest release](https://github.com/danycli/Reeler/releases/latest) on your phone.
+2. Allow installs from your browser or file manager when Android asks.
+3. Open Reeler and enable the **accessibility service** — counting and blocking depend on it.
+4. Optionally grant **Display over other apps** for the floating counter. The home screen and widget work without it.
+5. Pick a daily limit (1–120), choose which apps to guard, and enable blocking.
+
+> **Signature note:** this build uses a new release key. If Android reports a signature mismatch over an older install, uninstall the old build first — that clears its local counts.
+
+<details>
+  <summary><b>📦 Release integrity</b></summary>
+
+  <br/>
+
+  ```
+  File      Reeler-1.1.0.apk
+  Size      19,401,578 bytes (18.5 MB)
+  SHA-256   40ca1132feb0cac5ef2dceb3841a8f71c0b51d46c066f2b5ae888552d11fb823
+  Signer    CN=Reeler, O=Reeler, C=IN
+  Package   com.reeler.app  •  versionCode 2  •  versionName 1.1.0
+  ```
+
+</details>
+
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
+## 🧱 Build From Source
+
+Run everything from `Rebuilt/`. The project opens directly in Android Studio.
 
 ```sh
+# unit tests + debug build
 ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+# signed release APK → app/build/outputs/apk/release/app-release.apk
+./gradlew assembleRelease --no-daemon
 ```
 
-To run only the local JVM unit tests, use `testDebugUnitTest` in place of the combined tasks. Tests use JUnit 4. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk` after a successful `assembleDebug`.
+<details>
+  <summary><b>🔐 Release signing setup</b></summary>
 
-If Gradle reports that it is using the wrong Java installation, set `JAVA_HOME` to an installed JDK compatible with AGP 9.1.0 before running the wrapper.
+  <br/>
 
-### Release build and signing
-
-Release signing material is never committed. The build reads, in order, these environment variables and then the gitignored `Rebuilt/keystore.properties`:
+Signing material is never committed. The build reads these environment variables first, then the gitignored `Rebuilt/keystore.properties`:
 
 | Environment variable | `keystore.properties` key |
 | --- | --- |
@@ -74,41 +207,120 @@ Release signing material is never committed. The build reads, in order, these en
 | `REELER_KEY_ALIAS` | `keyAlias` |
 | `REELER_KEY_PASSWORD` | `keyPassword` |
 
-Copy [`.env.example`](.env.example) to `.env`, fill in the values, and create the keystore once with:
-
 ```sh
+cp .env.example .env      # then fill in the values
 keytool -genkeypair -v -keystore Rebuilt/release.keystore -alias reeler \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Then build the signed APK:
+Without signing secrets the release task still runs, but produces an unsigned APK.
 
-```sh
-cd Rebuilt && ./gradlew assembleRelease --no-daemon
-# app/build/outputs/apk/release/app-release.apk
+</details>
+
+<details>
+  <summary><b>📋 Toolchain</b></summary>
+
+  <br/>
+
+  | Component | Version |
+  | --- | --- |
+  | Android Gradle Plugin | 9.1.0 |
+  | Gradle wrapper | 9.3.1 |
+  | Compose compiler plugin | 2.2.10 |
+  | compileSdk / targetSdk | 36 |
+  | minSdk | 29 (Android 10) |
+  | Java / Kotlin target | 17 |
+
+</details>
+
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
+## 🔒 Permissions, Data & Limits
+
+Reeler asks for **accessibility**, **overlay** and **battery optimisation exemption** — and nothing else. There is no internet permission, no account, no telemetry.
+
+Honest constraints, because they matter:
+
+- Counting depends on accessibility labels (`Reels`, `Shorts`, `Spotlight`). English labels are matched; a third-party app changing its accessibility tree or a non-English device can break detection, and Reeler then counts nothing rather than guessing.
+- Blocking works through accessibility events, so it is a strong deterrent rather than an unbreakable lock.
+- OEM battery managers can still kill the service; the exemption request reduces that but cannot prevent it.
+- Android app backup is enabled, so counts may travel with a device backup. Nothing is ever uploaded by Reeler itself.
+- The floating pill and widget reflect the current day only; there is no history screen yet.
+
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
+## 📂 Repository Layout
+
+```
+Reeler/
+├── Rebuilt/                  Android Gradle project (module :app)
+│   └── app/src/main/
+│       ├── java/com/reeler/app/
+│       │   ├── DashboardScreen.kt      budget dial, trend chart
+│       │   ├── SettingsScreen.kt       limits, themes, platforms
+│       │   ├── ui/                     design system components + type
+│       │   ├── core/domain/            counting, limits, statistics policies
+│       │   ├── services/               accessibility service
+│       │   ├── feature_overlay/        floating counter
+│       │   ├── feature_widget/         home-screen widget
+│       │   └── feature_block/          blocking screen
+│       └── res/                        layouts, drawables, fonts
+├── engineering/              spec, architecture, acceptance, task state
+├── assets/readme/            logo, hero banner, dividers
+└── shots/                    current UI captures
 ```
 
-Without signing secrets the release task still runs but produces an unsigned APK.
+<br/>
 
-## Permissions and first use
+<img src="assets/readme/divider.svg" width="100%" />
 
-1. Install and open Reeler.
-2. Enable Reeler's accessibility service in Android Settings. The service observes accessibility events in selected apps to count forward feed scrolls and perform limit enforcement.
-3. Optionally grant "Display over other apps" if you want the floating counter pill. This permission is separate from the accessibility service and is not required for the home screen or widget.
-4. Choose a daily limit and enable blocking if you want Reeler to attempt to block at that limit. Select which supported apps are tracked in the app.
+## 🧾 Engineering Notes
 
-Android controls accessibility-service and overlay access in system settings; steps and labels can vary by Android version and device manufacturer. Review the requested permissions and Reeler's in-app explanation before enabling them.
+This project is built with a documented loop: every change records its goal, scope, acceptance criteria and verification evidence before it ships.
 
-## Data and platform limits
+- [`engineering/SPEC.md`](engineering/SPEC.md) — what the app must do.
+- [`engineering/ARCHITECTURE.md`](engineering/ARCHITECTURE.md) — component boundaries and data flow.
+- [`engineering/ACCEPTANCE.md`](engineering/ACCEPTANCE.md) — how a change is judged.
+- [`engineering/state/PROJECT_STATE.md`](engineering/state/PROJECT_STATE.md) — current snapshot.
+- [`engineering/state/ITERATION_LOG.md`](engineering/state/ITERATION_LOG.md) — dated history, limitations included.
+- [`engineering/reports/`](engineering/reports/) — per-iteration reports.
 
-The app stores settings and day-keyed counts locally with Android `SharedPreferences`. No account or cloud synchronization is implemented. Android app backup is enabled in the manifest, so device backup behavior may depend on Android and the user's backup settings.
+<br/>
 
-Counting and blocking depend on accessibility events and selected/checked accessibility labels emitted by third-party apps and Android. Current section detection uses English labels ("Reels", "Shorts", "Spotlight") and fails closed when it cannot identify the active section. Labels and accessibility trees may change by app version, language, or device; the supported package list does not guarantee every feed interaction will be counted or recognized. The accessibility service must be enabled for counting and service-driven enforcement. The overlay permission only controls the floating pill.
+<img src="assets/readme/divider.svg" width="100%" />
 
-## Engineering workflow
+## 🤝 Connect
 
-Repository engineering instructions, architecture notes, task backlog, and iteration history are in [`engineering/`](engineering/). In Codex, invoke `$loop-engineering` to process up to three eligible backlog iterations under the repository's approval, verification, and handoff rules. UI work follows `.agents/skills/mobile-app-ui-design/SKILL.md`.
+Built by **Danial Ahmed** (`@danycli`). Open to feedback, bug reports and ideas about attention, focus tooling and native Android.
 
-## Third-party assets
+<div align="center">
 
-Platform glyphs are from [Simple Icons](https://simpleicons.org) (CC0 1.0); see `Rebuilt/app/src/main/assets/brand/README.txt`. Bundled typefaces are Space Grotesk and Inter under the SIL Open Font License; licences are in `Rebuilt/app/src/main/assets/fonts/`.
+<br/>
+
+<a href="https://github.com/danycli">
+  <img src="https://img.shields.io/badge/GitHub-danycli-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" />
+</a>
+&nbsp;&nbsp;
+<a href="https://github.com/danycli/Reeler/issues">
+  <img src="https://img.shields.io/badge/Report-an_Issue-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="Report an issue" />
+</a>
+&nbsp;&nbsp;
+<a href="https://www.linkedin.com/in/danial-ahmed-92b908376/">
+  <img src="https://img.shields.io/badge/LinkedIn-Danial_Ahmed-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" />
+</a>
+&nbsp;&nbsp;
+<a href="https://www.instagram.com/un_available_ds/">
+  <img src="https://img.shields.io/badge/Instagram-un__available__ds-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" />
+</a>
+
+<br/><br/>
+
+</div>
+
+<a href="https://github.com/danycli/Reeler">
+  <img src="assets/readme/footer-banner.svg" alt="Count the scrolls. Keep the hours." width="100%" />
+</a>

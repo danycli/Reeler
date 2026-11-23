@@ -213,3 +213,12 @@ Append a dated entry after every iteration, including initialization, implementa
 - **Cleanup:** removed duplicate UI-skill copies for other editors (`.claude/`, `.cursor/`, `.cursorrules`, `.windsurfrules`, content preserved in `.agents/`), the superseded `screenshots/` folder, and the old debugging captures in `shots/` (only the final dashboard, settings, locked, brands, pill and widget shots remain). `dist/` stays ignored and now holds `Reeler-1.1.0.apk`.
 - **Docs:** README rewritten with a download section, feature list, screenshot table and release-signing instructions; release details in `engineering/reports/RELEASE-1.1.0.md`.
 - **Outcome:** Done; pushed to `main` and published as GitHub release `v1.1.0` with the APK asset.
+
+## 2026-11-23 — DOC-008: README rebuilt in the profile README style
+
+- **Request:** Make the README the focus, put the app logo at the very top, and match the style of the author's GitHub profile README.
+- **Assets added:** `assets/readme/reeler-logo.png` (copy of the shipped app mark), `hero-banner.svg` (dark `#090d16` canvas, indigo→cyan accent rule, `REELER` wordmark, tagline, three mono counters), `divider.svg` (gradient hairline, purple centre) and `footer-banner.svg` (monogram tile, "Count the scrolls. Keep the hours.", right-aligned build note) — same tokens as the profile's `assets/profile/*` set.
+- **README:** logo first, then hero banner, a flat-square badge row (download, version, platform, Kotlin, Compose, local-only), a centred pull quote, and ten sections separated by dividers: What Reeler Is (3-column table), Inside The App (screenshot tables for dashboard/settings/brands/pill/widget), Built With, Install (with release integrity `<details>`), Build From Source (signing and toolchain in `<details>`), Permissions & Data limits, Repository Layout tree, Engineering Notes links, Connect badges and footer banner.
+- **Verification:** all three SVGs parse as valid XML; every relative `src` in the README resolves to a tracked file; all badge URLs are static shields.io endpoints so they render for a private repository (dynamic repo badges would not).
+- **Limitations:** the SVG text uses system font stacks (GitHub does not load webfonts inside `<img>`), so the wordmark falls back to the platform sans font; the rendered page was not visually inspected in a browser.
+- **Outcome:** Done; committed and pushed to `main`.
