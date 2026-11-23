@@ -192,7 +192,7 @@ adb installs bypass Play Protect scanning entirely.
 **D — If the button is missing**
 Use the `adb install` route above. If the dialog says the app conflicts with an existing package, an older build with a different signature is still installed: `adb uninstall com.reeler.app` first (this clears local counts).
 
-> A Play Protect verdict is tied to the certificate and can only be removed permanently by publishing through Google Play. Every APK built from this repository carries the same local certificate, so the warning will reappear on each new sideloaded version.
+> A Play Protect verdict follows the signing certificate, not the file, so it cannot be removed by re-building the APK. Two things clear it: distributing through Google Play (internal testing is enough), or filing Google's [Play Protect appeal](https://support.google.com/googleplay/android-developer/contact/protectappeals) for the release APK with its SHA-256 and a VirusTotal scan. Every APK built from this repository carries the same local certificate, so the warning can reappear on each new version until one of those is done.
 
 </details>
 
