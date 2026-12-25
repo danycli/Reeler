@@ -306,3 +306,13 @@ Append a dated entry after every iteration, including initialization, implementa
 - **Verification:** `testDebugUnitTest assembleRelease assemblePlay bundlePlay` → `BUILD SUCCESSFUL in 2m 18s`, 53 tests, 0 failures, no warnings. `aapt dump permissions`: release → `SYSTEM_ALERT_WINDOW`, `INTERNET`, `REQUEST_INSTALL_PACKAGES`; play → `SYSTEM_ALERT_WINDOW`, `INTERNET`. `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` gone from both. New `dist/Reeler-1.2.0.apk` = 19,484,090 bytes, SHA-256 `a51c95a8…222fa` (README integrity block updated).
 - **Not verified:** the new "Battery settings" action was not tapped — the phone sat in `offline` state on adb. The published `v1.2.0` asset predates this change, so the download and the repo differ until a new version is published.
 - **Report:** `engineering/reports/PERMISSIONS-014-permission-footprint.md`.
+
+## 2026-12-25 — COUNT-015: strict counting and depth redesign
+
+- **Request:** check every feature, make the count strict on every listed platform, and redesign the UI.
+- **Changes:** counting rebuilt on what is resting on screen (`ReelWatchTracker`, `FeedReader`, `ActionRail`); `SessionPolicy`, `ShortVideoFeedPolicy` and `DashboardScreen` removed; Today, Insights and Settings behind a bottom bar; the overlay permission dropped; per-day limits and per-app counts stored.
+- **Verification:** exact on the phone for Instagram, YouTube and Facebook, and the lock held in all three. Details, limits and what was not verified: `engineering/reports/COUNT-015-strict-counting-and-depth-ui.md`.
+- **Logo:** redrawn from scratch as vectors (`assets/brand/make_logo.py`); the raster launcher icons and logo tiles it replaced were removed. The original `Reeler_logo.jpg` is kept.
+- **Play:** consent screen before the accessibility setting, enforced in the service; updater, internet access and install permission removed from the Play build; privacy policy, listing and images written. 74 tests, 0 failures.
+- **Version:** 1.3.0 (versionCode 4), committed and pushed at the user's request; signed Play bundle built.
+- **Open:** the Play upload, and a GitHub release for 1.3.0.

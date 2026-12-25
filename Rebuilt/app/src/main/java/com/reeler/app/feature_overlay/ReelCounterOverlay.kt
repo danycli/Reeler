@@ -7,8 +7,6 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -17,9 +15,13 @@ import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import com.reeler.app.R
 import com.reeler.app.core.data.PillDisplayMode
+import com.reeler.app.ui.theme.AppTheme
 import kotlin.math.roundToInt
 
 /**
+ * An accessibility overlay rather than an app overlay: it needs no extra permission, and because
+ * the system trusts it, taps on the feed's own header underneath still go through on Android 12+.
+ *
  * Pill that sits at the top of the screen only inside a recognized short-video section:
  * a progress ring, the count in the app's display face, and the limit or remaining budget.
  */
@@ -36,15 +38,15 @@ class ReelCounterOverlay(private val context: Context) {
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).roundToInt()
 
-    fun show(count: Int, limit: Int, accent: Int, mode: PillDisplayMode) {
-        if (!Settings.canDrawOverlays(context)) return
+    fun show(count: Int, limit: Int, theme: AppTheme, mode: PillDisplayMode) {
         val manager = windowManager ?: return
 
         val existing = container
         if (existing != null) {
-            update(count, limit, accent, mode)
+            update(count, limit, theme, mode)
             return
         }
+        val accent = if (count >= limit) AppTheme.ALERT else theme.accent
 
         val displayFace = ResourcesCompat.getFont(context, R.font.space_grotesk_600)
             ?: Typeface.DEFAULT_BOLD
@@ -55,11 +57,8 @@ class ReelCounterOverlay(private val context: Context) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(9), dp(6), dp(14), dp(6))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(30).toFloat()
-                setColor(SURFACE)
-                setStroke(dp(1), withAlpha(accent, 0.55f))
-            }
+            elevation = dp(8).toFloat()
+            background = pillBody(theme)
         }
 
         val ringView = CounterRingView(context).apply {
@@ -68,7 +67,6 @@ class ReelCounterOverlay(private val context: Context) {
         }
 
         val value = TextView(context).apply {
-            setTextColor(accent)
             textSize = 16f
             typeface = displayFace
             includeFontPadding = false
@@ -77,7 +75,6 @@ class ReelCounterOverlay(private val context: Context) {
         }
 
         val suffix = TextView(context).apply {
-            setTextColor(SUFFIX_COLOR)
             textSize = 11.5f
             typeface = textFace
             includeFontPadding = false
@@ -91,12 +88,7 @@ class ReelCounterOverlay(private val context: Context) {
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                @Suppress("DEPRECATION")
-                WindowManager.LayoutParams.TYPE_PHONE
-            },
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -113,10 +105,11 @@ class ReelCounterOverlay(private val context: Context) {
         ring = ringView
         valueLabel = value
         suffixLabel = suffix
-        update(count, limit, accent, mode)
+        update(count, limit, theme, mode)
     }
 
-    fun update(count: Int, limit: Int, accent: Int, mode: PillDisplayMode) {
+    fun update(count: Int, limit: Int, theme: AppTheme, mode: PillDisplayMode) {
+        val accent = if (count >= limit) AppTheme.ALERT else theme.accent
         val safeLimit = limit.coerceAtLeast(1)
         val fraction = (count.toFloat() / safeLimit).coerceIn(0f, 1f)
         val remaining = (safeLimit - count).coerceAtLeast(0)
@@ -131,16 +124,14 @@ class ReelCounterOverlay(private val context: Context) {
                 PillDisplayMode.FRACTION -> count.toString()
                 PillDisplayMode.REMAINING -> remaining.toString()
             }
-            setTextColor(accent)
+            setTextColor(theme.ink)
         }
         suffixLabel?.text = when (mode) {
             PillDisplayMode.FRACTION -> "/ $limit"
             PillDisplayMode.REMAINING -> "left"
         }
-        (container?.background as? GradientDrawable)?.let { background ->
-            background.setColor(SURFACE)
-            background.setStroke(dp(1), withAlpha(accent, 0.55f))
-        }
+        suffixLabel?.setTextColor(theme.muted)
+        container?.background = pillBody(theme)
     }
 
     fun hide() {
@@ -193,13 +184,12 @@ class ReelCounterOverlay(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val SURFACE = 0xF20E0B14.toInt()
-        const val SUFFIX_COLOR = 0xFF9C93AC.toInt()
-
-        fun withAlpha(color: Int, alpha: Float): Int {
-            val a = (alpha.coerceIn(0f, 1f) * 255f).roundToInt()
-            return (color and 0x00FFFFFF) or (a shl 24)
-        }
+    /** Same lit slab as the app's own surfaces, with a bright top edge. */
+    private fun pillBody(theme: AppTheme) = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(theme.surfaceTop, theme.surface, theme.background),
+    ).apply {
+        cornerRadius = dp(30).toFloat()
+        setStroke(dp(1), 0x40FFFFFF)
     }
 }

@@ -1,9 +1,6 @@
 package com.reeler.app.core.domain
 
-import androidx.annotation.StringRes
-import com.reeler.app.R
-
-/** Packages watched by ReelsAccessibilityService, as listed in the original manifest. */
+/** The platforms ReelsAccessibilityService guards. */
 object TrackedApps {
 
     const val INSTAGRAM = "com.instagram.android"
@@ -13,32 +10,28 @@ object TrackedApps {
 
     val all = listOf(INSTAGRAM, FACEBOOK, YOUTUBE, SNAPCHAT)
 
-    fun contains(pkg: String?): Boolean = pkg != null && all.contains(pkg)
+    /** Rebuilt YouTube clients keep YouTube's layout and view ids, so they count as YouTube. */
+    private val aliases = mapOf(
+        "app.morphe.android.youtube" to YOUTUBE,
+        "app.revanced.android.youtube" to YOUTUBE,
+    )
 
-    @StringRes
-    fun labelRes(pkg: String): Int = when (pkg) {
-        INSTAGRAM -> R.string.app_instagram
-        FACEBOOK -> R.string.app_facebook
-        YOUTUBE -> R.string.app_youtube
-        SNAPCHAT -> R.string.app_snapchat
-        else -> R.string.app_name
-    }
+    /** Every package whose presence means the platform is on this phone. */
+    fun packagesFor(app: String): List<String> = listOf(app) + aliases.filterValues { it == app }.keys
 
-    @StringRes
-    fun lockedTitleRes(pkg: String): Int = when (pkg) {
-        INSTAGRAM -> R.string.block_reels_nfc_intercept_instagram_title
-        FACEBOOK -> R.string.block_reels_nfc_intercept_facebook_title
-        YOUTUBE -> R.string.block_reels_nfc_intercept_youtube_title
-        SNAPCHAT -> R.string.block_reels_nfc_intercept_snapchat_title
-        else -> R.string.home_locked_title
+    /** The platform a package belongs to, or null when Reeler does not guard it. */
+    fun platformOf(pkg: String?): String? = when {
+        pkg == null -> null
+        pkg in all -> pkg
+        else -> aliases[pkg]
     }
 
     /** Display name for a platform's normal (non-short-video) use. */
     fun normalSectionName(pkg: String): String = when (pkg) {
-        INSTAGRAM -> "Home Feed & DMs"
-        FACEBOOK -> "News Feed & Groups"
-        YOUTUBE -> "Subscriptions & Search"
-        SNAPCHAT -> "Chats & Camera"
-        else -> "Normal Use"
+        INSTAGRAM -> "Home feed and DMs"
+        FACEBOOK -> "News feed and groups"
+        YOUTUBE -> "Videos and search"
+        SNAPCHAT -> "Chats and camera"
+        else -> "Everything else"
     }
 }

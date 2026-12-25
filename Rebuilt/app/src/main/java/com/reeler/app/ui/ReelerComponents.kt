@@ -1,43 +1,41 @@
 package com.reeler.app.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,116 +43,95 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.reeler.app.ui.theme.ReelerTextStyles
 import com.reeler.app.ui.theme.ReelerTokens
-import java.util.Locale
+import kotlin.math.roundToInt
 
-/** 1 dp rule used between rows and around the hero. */
+private val SlabShape = RoundedCornerShape(24.dp)
+
+/** 1 dp rule used between rows. */
 @Composable
-fun Hairline(
-    modifier: Modifier = Modifier,
-    strong: Boolean = false,
-    startPadding: Dp = 0.dp,
-) {
+fun Hairline(modifier: Modifier = Modifier, startPadding: Dp = 0.dp) {
     Box(
         modifier
             .fillMaxWidth()
             .padding(start = startPadding)
             .height(1.dp)
-            .background(if (strong) ReelerTokens.hairlineStrong else ReelerTokens.hairline),
+            .background(ReelerTokens.hairline),
     )
 }
 
-/** Uppercase section kicker, optionally with a trailing control on the same line. */
+/** The one raised surface every screen is built from. */
 @Composable
-fun SectionLabel(
-    text: String,
+fun Slab(
     modifier: Modifier = Modifier,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text.uppercase(Locale.getDefault()),
-            style = ReelerTextStyles.eyebrow,
-            color = ReelerTokens.muted,
-        )
-        if (trailing != null) {
-            Spacer(Modifier.weight(1f))
-            trailing()
-        }
-    }
-}
-
-/** The one card shape used by both screens. */
-@Composable
-fun ReelerCard(
-    modifier: Modifier = Modifier,
-    contentPadding: Dp = 20.dp,
-    borderColor: Color = ReelerTokens.hairline,
+    contentPadding: Dp = 24.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Column(modifier = Modifier.padding(contentPadding), content = content)
-    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .raised(SlabShape)
+            .padding(contentPadding),
+        content = content,
+    )
 }
 
-/** A labelled metric: kicker, value, optional sub-line. */
+/** Slab heading with an optional value or control on the same line. */
 @Composable
-fun MetricCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    sub: String? = null,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface,
-    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-) {
-    Column(modifier = modifier, horizontalAlignment = horizontalAlignment) {
+fun SlabTitle(text: String, trailing: (@Composable () -> Unit)? = null) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = label.uppercase(Locale.getDefault()),
-            style = ReelerTextStyles.eyebrow,
-            color = ReelerTokens.muted,
-            maxLines = 1,
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            color = valueColor,
-            maxLines = 1,
-        )
-        if (sub != null) {
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = sub,
-                style = MaterialTheme.typography.labelSmall,
-                color = ReelerTokens.muted,
-                maxLines = 1,
-            )
-        }
+        trailing?.invoke()
     }
 }
 
-/** Two-state pill switch used for chart and format modes. */
+/** Label on the left, figure on the right. */
+@Composable
+fun FigureRow(label: String, value: String, sub: String? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+            .semantics(mergeDescendants = true) { },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (sub != null) {
+                Text(sub, style = MaterialTheme.typography.labelMedium, color = ReelerTokens.muted)
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Recessed channel with one raised key that slides to the chosen option. */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -164,227 +141,328 @@ fun SegmentedControl(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(100.dp))
-            .background(ReelerTokens.subtleFill)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .fillMaxWidth()
+            .height(48.dp)
+            .recessed(RoundedCornerShape(16.dp))
+            .padding(4.dp)
+            .selectableGroup(),
     ) {
         options.forEachIndexed { index, label ->
             val selected = index == selectedIndex
-            val container by animateColorAsState(
-                targetValue = if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                } else {
-                    Color.Transparent
-                },
-                animationSpec = tween(180),
-                label = "segment",
-            )
-            val content by animateColorAsState(
-                targetValue = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    ReelerTokens.muted
-                },
-                animationSpec = tween(180),
-                label = "segmentText",
-            )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(100.dp))
-                    .background(container)
-                    .clickable { onSelect(index) }
-                    .defaultMinSize(minHeight = 30.dp)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .then(
+                        if (selected) Modifier.raised(RoundedCornerShape(12.dp), elevation = 4.dp) else Modifier,
+                    )
+                    .clip(RoundedCornerShape(12.dp))
+                    .selectable(selected = selected, role = Role.Tab) { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = content,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else ReelerTokens.muted,
                 )
             }
         }
     }
 }
 
-/** Dot + label capsule for live/paused/locked state. */
+/** Small lamp plus label for live, paused and locked states. */
 @Composable
-fun StatusPill(label: String, tint: Color, showDot: Boolean = true) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(100.dp))
-            .background(tint.copy(alpha = 0.12f))
-            .border(1.dp, tint.copy(alpha = 0.18f), RoundedCornerShape(100.dp))
-            .padding(start = if (showDot) 9.dp else 11.dp, end = 11.dp, top = 5.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showDot) {
-            Box(
-                Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(tint),
-            )
-            Spacer(Modifier.width(6.dp))
+fun StatusLamp(label: String, tint: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(16.dp).background(Brush.radialGradient(listOf(tint.copy(alpha = 0.55f), Color.Transparent))), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(lerp(tint, Color.White, 0.5f), tint))))
         }
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = tint)
+        Spacer(Modifier.width(4.dp))
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
-/** Round icon control used in app bars. */
+/** Round raised icon control used in app bars. */
 @Composable
-fun CircleIconButton(
-    painter: Painter,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    IconButton(
-        onClick = onClick,
+fun RoundKey(painter: Painter, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
         modifier = modifier
-            .size(42.dp)
+            .size(48.dp)
+            .raised(CircleShape, elevation = 8.dp)
             .clip(CircleShape)
-            .background(ReelerTokens.subtleFill)
-            .border(1.dp, ReelerTokens.hairline, CircleShape),
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painter,
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(19.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
 
-/** The app's primary action shape: 14 dp radius, full-width friendly. */
+/** The primary action: a physical key whose face travels down onto its base when pressed. */
 @Composable
-fun PrimaryButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.height(48.dp),
-        enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-            disabledContentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val travel by animateDpAsState(if (pressed) 4.dp else 0.dp, spring(stiffness = 1400f), label = "keyTravel")
+    val accent = MaterialTheme.colorScheme.primary
+    val face = if (enabled) accent else lerp(accent, MaterialTheme.colorScheme.surface, 0.72f)
+    val shape = RoundedCornerShape(16.dp)
+
+    Box(
+        modifier = modifier
+            .height(60.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(top = 8.dp)
+                .raised(shape, elevation = 8.dp, fill = SolidColor(lerp(face, Color.Black, 0.42f))),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .offset(y = travel)
+                .background(Brush.verticalGradient(listOf(lerp(face, Color.White, 0.28f), face)), shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (enabled) MaterialTheme.colorScheme.onPrimary else ReelerTokens.muted,
+            )
+        }
     }
 }
 
-/** Thin vertical rule between metric cells. */
+/** Quiet text action with a full-size touch target. */
 @Composable
-fun MetricDivider(height: Dp = 34.dp) {
+fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Box(
-        Modifier
-            .padding(horizontal = 14.dp)
-            .width(1.dp)
-            .height(height)
-            .background(ReelerTokens.hairline),
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (enabled) MaterialTheme.colorScheme.primary else ReelerTokens.muted,
+        )
+    }
+}
+
+/** Whole-row switch, so the label is part of the touch target. */
+@Composable
+fun SwitchRow(
+    title: String,
+    detail: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onToggle)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(detail, style = MaterialTheme.typography.labelMedium, color = ReelerTokens.muted)
+        }
+        Spacer(Modifier.width(16.dp))
+        Rocker(checked, enabled)
+    }
+}
+
+/** Knob in a channel; the channel lights up when on. */
+@Composable
+private fun Rocker(checked: Boolean, enabled: Boolean) {
+    val position by animateDpAsState(if (checked) 24.dp else 0.dp, spring(stiffness = 700f), label = "rocker")
+    val glow by animateFloatAsState(if (checked) 1f else 0f, label = "rockerGlow")
+    val accent = MaterialTheme.colorScheme.primary
+    val channel = lerp(ReelerTokens.recess, accent, glow * if (enabled) 0.85f else 0.4f)
+    Box(
+        modifier = Modifier
+            .size(width = 56.dp, height = 32.dp)
+            .recessed(CircleShape, SolidColor(channel))
+            .padding(4.dp),
+    ) {
+        Knob(Modifier.offset(x = position).size(24.dp))
+    }
+}
+
+@Composable
+private fun Knob(modifier: Modifier) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier.raised(
+            CircleShape,
+            elevation = 4.dp,
+            fill = Brush.verticalGradient(listOf(Color.White, lerp(ink, ReelerTokens.recess, 0.28f))),
+        ),
     )
 }
 
-/**
- * Wrist-friendly value slider with an app-styled rail and round thumb. Material 3's stock slider
- * draws a tall handle, which reads as an unstyled default next to the rest of the app.
- */
+/** Knob slider in a recessed channel. Tap, drag and accessibility actions all snap to steps. */
 @Composable
 fun ReelerSlider(
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
+    value: Int,
+    range: IntRange,
+    onValueChange: (Int) -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
-    steps: Int = 0,
+    step: Int = 1,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
-    val rail = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    val surface = MaterialTheme.colorScheme.surface
-    val thumbRadius = 9.dp
-    val thumbPx = with(LocalDensity.current) { thumbRadius.toPx() }
+    val haptics = LocalHapticFeedback.current
+    val knob = 28.dp
+    val knobPx = with(LocalDensity.current) { knob.toPx() }
     var widthPx by remember { mutableFloatStateOf(1f) }
+    // The gesture blocks outlive recompositions, so they must read the latest value and callback.
+    val current by rememberUpdatedState(value)
+    val emit by rememberUpdatedState(onValueChange)
+    val span = range.last - range.first
+    val fraction = if (span <= 0) 1f else ((value - range.first).toFloat() / span).coerceIn(0f, 1f)
 
-    fun snap(raw: Float): Float {
-        val coerced = raw.coerceIn(valueRange.start, valueRange.endInclusive)
-        if (steps <= 0) return coerced
-        val stepSize = (valueRange.endInclusive - valueRange.start) / (steps + 1)
-        val snapped = valueRange.start + Math.round((coerced - valueRange.start) / stepSize) * stepSize
-        return snapped.coerceIn(valueRange.start, valueRange.endInclusive)
+    fun choose(raw: Float) {
+        val snapped = snapToStep(raw, range, step)
+        if (snapped != current) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            emit(snapped)
+        }
     }
 
-    fun updateAt(x: Float) {
-        val usable = (widthPx - 2f * thumbPx).coerceAtLeast(1f)
-        val fraction = ((x - thumbPx) / usable).coerceIn(0f, 1f)
-        onValueChange(snap(valueRange.start + fraction * (valueRange.endInclusive - valueRange.start)))
+    fun chooseAt(x: Float) {
+        val usable = (widthPx - knobPx).coerceAtLeast(1f)
+        choose(range.first + ((x - knobPx / 2f) / usable).coerceIn(0f, 1f) * span)
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(48.dp)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
-            .pointerInput(valueRange, steps) { detectTapGestures { updateAt(it.x) } }
-            .pointerInput(valueRange, steps) {
+            .pointerInput(range, step) { detectTapGestures { chooseAt(it.x) } }
+            .pointerInput(range, step) {
                 detectHorizontalDragGestures(
-                    onDragStart = { updateAt(it.x) },
-                    onHorizontalDrag = { change, _ -> updateAt(change.position.x) },
+                    onDragStart = { chooseAt(it.x) },
+                    onHorizontalDrag = { change, _ -> chooseAt(change.position.x) },
                 )
             }
             .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, steps)
-                setProgress { target ->
-                    onValueChange(snap(target))
-                    true
-                }
-            },
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val railHeight = 6.dp.toPx()
-            val centerY = size.height / 2f
-            val startX = thumbPx
-            val endX = size.width - thumbPx
-            val fraction = ((value - valueRange.start) /
-                (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
-            val thumbX = startX + (endX - startX) * fraction
-
-            drawRoundRect(
-                color = rail,
-                topLeft = Offset(startX, centerY - railHeight / 2f),
-                size = Size((endX - startX).coerceAtLeast(0f), railHeight),
-                cornerRadius = CornerRadius(railHeight / 2f, railHeight / 2f),
-            )
-            if (thumbX > startX) {
-                drawRoundRect(
-                    color = accent,
-                    topLeft = Offset(startX, centerY - railHeight / 2f),
-                    size = Size(thumbX - startX, railHeight),
-                    cornerRadius = CornerRadius(railHeight / 2f, railHeight / 2f),
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    value.toFloat(),
+                    range.first.toFloat()..range.last.toFloat(),
                 )
+                setProgress { choose(it); true }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val travel = with(LocalDensity.current) { ((widthPx - knobPx).coerceAtLeast(0f) * fraction).toDp() }
+        val accent = MaterialTheme.colorScheme.primary
+        Box(Modifier.fillMaxWidth().height(16.dp).recessed(CircleShape), contentAlignment = Alignment.CenterStart) {
+            Box(
+                Modifier
+                    .padding(4.dp)
+                    .width((travel + knob / 2).coerceAtLeast(8.dp))
+                    .height(8.dp)
+                    .background(Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.35f), accent)), CircleShape),
+            )
+        }
+        Knob(Modifier.offset(x = travel).size(knob))
+    }
+}
+
+internal fun snapToStep(raw: Float, range: IntRange, step: Int): Int {
+    val safeStep = step.coerceAtLeast(1)
+    val steps = ((raw - range.first) / safeStep).roundToInt()
+    return (range.first + steps * safeStep).coerceIn(range.first, range.last)
+}
+
+/**
+ * The day's budget as a lit channel: one cell per reel up to [MAX_CELLS], a continuous bar above.
+ */
+@Composable
+fun BudgetTrack(count: Int, limit: Int, modifier: Modifier = Modifier, lamp: Color = MaterialTheme.colorScheme.primary) {
+    val safeLimit = limit.coerceAtLeast(1)
+    val filled by animateFloatAsState(
+        targetValue = count.coerceIn(0, safeLimit).toFloat(),
+        animationSpec = spring(stiffness = 60f),
+        label = "budget",
+    )
+    val empty = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    Box(modifier.fillMaxWidth().height(24.dp).recessed(RoundedCornerShape(12.dp)).clearAndSetSemantics { }) {
+        Canvas(Modifier.fillMaxSize().padding(4.dp)) {
+            val cells = if (safeLimit <= MAX_CELLS) safeLimit else 1
+            val gap = if (cells > 1) 2.dp.toPx() else 0f
+            val cell = (size.width - gap * (cells - 1)) / cells
+            val corner = CornerRadius(minOf(cell / 2f, 8.dp.toPx()), minOf(cell / 2f, 8.dp.toPx()))
+            val litBrush = Brush.verticalGradient(listOf(lerp(lamp, Color.White, 0.45f), lamp, lerp(lamp, Color.Black, 0.18f)))
+            repeat(cells) { index ->
+                val left = index * (cell + gap)
+                drawRoundRect(empty, Offset(left, 0f), Size(cell, size.height), corner)
+                val fill = if (cells == 1) filled / safeLimit else (filled - index).coerceIn(0f, 1f)
+                if (fill > 0.01f) {
+                    drawRoundRect(litBrush, Offset(left, 0f), Size(cell * fill, size.height), corner)
+                }
             }
-            // A surface ring lifts the thumb off the filled rail.
-            drawCircle(color = surface, radius = thumbPx + 3.dp.toPx(), center = Offset(thumbX, centerY))
-            drawCircle(color = accent, radius = thumbPx, center = Offset(thumbX, centerY))
         }
     }
 }
 
-/** Centred caption used under charts and cards. */
+private const val MAX_CELLS = 40
+
+/** Raised badge carrying a platform's glyph. */
 @Composable
-fun Caption(text: String, modifier: Modifier = Modifier, textAlign: TextAlign = TextAlign.Start) {
+fun PlatformBadge(pkg: String, modifier: Modifier = Modifier) {
+    val brand = BrandMarks.color(pkg)
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .raised(
+                RoundedCornerShape(12.dp),
+                elevation = 4.dp,
+                fill = Brush.verticalGradient(listOf(lerp(brand, Color.White, 0.18f), lerp(brand, Color.Black, 0.18f))),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(BrandMarks.icon(pkg)),
+            contentDescription = null,
+            tint = BrandMarks.onColor(pkg),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** Supporting line under a control or chart. */
+@Composable
+fun Caption(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelMedium,
         color = ReelerTokens.muted,
-        textAlign = textAlign,
     )
 }

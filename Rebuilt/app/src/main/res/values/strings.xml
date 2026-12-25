@@ -2,80 +2,9 @@
 <resources>
     <string name="app_name">Reeler</string>
 
-    <string name="accessibility_service_description">"Keep this ON to count your reels.\n\nReeler watches how many reels you scroll through and locks them once you hit your daily limit."</string>
-    <string name="accessibility_service_summary">Counts reels and locks them at your daily limit</string>
+    <string name="accessibility_service_description">"Keep this on so Reeler can count your reels.\n\nReeler looks at the screen only to tell when a reel is playing in Instagram, Facebook, YouTube or Snapchat. It counts each one you watch and closes the feed at your daily limit. Nothing it sees is stored or sent anywhere."</string>
+    <string name="accessibility_service_summary">Counts the reels you watch and closes the feed at your daily limit</string>
 
-    <string name="home_count_label">reels today</string>
-    <string name="home_limit_label">limit %1$d</string>
-    <string name="home_counting_off">counting is off</string>
-    <string name="home_locked_title">Reels are locked</string>
-    <string name="home_locked_line">You hit %1$d. Back tomorrow.</string>
-    <string name="home_unlocked_line">Unlocked for %1$d more minutes</string>
-    <string name="home_counting_card_title">Counting is off</string>
-    <string name="home_counting_card_line">Turn on the accessibility service so Reeler can count your reels.</string>
-    <string name="home_enable_cta">Enable counting</string>
-    <string name="home_lock_now_cta">Lock reels now</string>
-    <string name="home_break_cta">Take a 15-min break</string>
-    <string name="home_break_active_cta">Lock again now</string>
-
-    <string name="d1_limit_settings_title">Daily limit</string>
-    <string name="home_blocking_title">Blocking</string>
-    <string name="home_blocking_toggle">Block reels at my limit</string>
-    <string name="d1_limit_save">Save</string>
-    <string name="block_reels_allow_up_to">Allow up to</string>
-    <string name="block_reels_allow_toast">You can watch %1$d reels</string>
-
-    <string name="theme_title">Theme</string>
-    <string name="theme_hint">Pick the colour Reeler uses everywhere — the app, the widget and the floating counter.</string>
-
-    <string name="overlay_permission_title">Floating counter</string>
-    <string name="overlay_permission_body">Show today\'s count in a pill at the top of the screen while reels are open.</string>
-    <string name="overlay_permission_cta">Allow floating counter</string>
-    <string name="overlay_permission_on">Floating counter is on</string>
-
-    <string name="apps_title">Apps Reeler counts</string>
-    <string name="app_instagram">Instagram Reels</string>
-    <string name="app_facebook">Facebook Reels</string>
-    <string name="app_youtube">YouTube Shorts</string>
-    <string name="app_snapchat">Snapchat Spotlight</string>
-
-    <string name="stats_title">This week</string>
-    <string name="stats_yesterday">Yesterday</string>
-    <string name="stats_week_total">Last 7 days</string>
-    <string name="stats_streak">Days under limit</string>
-    <string name="stats_empty">No data yet</string>
-    <string name="stats_view_week">View weekly charts</string>
-    <string name="stats_header">Your week</string>
-    <string name="stats_back">Back</string>
-    <string name="stats_range">Today and the previous six days</string>
-    <string name="stats_loading">Loading your weekly statistics</string>
-    <string name="stats_load_error_title">Statistics couldn’t be loaded</string>
-    <string name="stats_load_error_body">Your saved counts are still on this device. Try loading them again.</string>
-    <string name="stats_retry">Try again</string>
-    <string name="stats_days_under_limit_value">%1$d / %2$d</string>
-    <string name="stats_selected_day_count">%1$d reels</string>
-    <string name="stats_under_limit">Under limit</string>
-    <string name="stats_limit_reached">Limit reached</string>
-    <string name="stats_empty_week">No reels counted this week yet. Your daily charts are ready as counts come in.</string>
-    <string name="stats_daily_reels_chart">Daily reels</string>
-    <string name="stats_daily_reels_hint">Tap a day to see its count</string>
-    <string name="stats_limit_usage_chart">Daily limit usage</string>
-    <string name="stats_limit_usage_hint">Compared with your current limit of %1$d</string>
-    <string name="stats_day_chart_accessibility">%1$s, %2$d reels</string>
-
-    <string name="overlay_done_cta">Done for now</string>
-    <string name="overlay_scroll_more_cta">Scroll More</string>
-    <string name="overlay_scroll_more_hint">+%1$d reels</string>
-    <string name="block_reels_nfc_limit_title">You said only %1$d reels</string>
-    <string name="block_reels_nfc_intercept_instagram_title">Reels are Locked</string>
-    <string name="block_reels_nfc_intercept_facebook_title">Reels are Locked</string>
-    <string name="block_reels_nfc_intercept_youtube_title">Shorts are Locked</string>
-    <string name="block_reels_nfc_intercept_snapchat_title">Spotlight is Locked</string>
-    <string name="overlay_body">Reeler counted %1$d reels today. That is your limit — come back tomorrow.</string>
-    <string name="overlay_break_hint">Or take a 15-minute break if today matters more.</string>
-
-    <string name="counter_widget_name">Reeler Counter</string>
+    <string name="counter_widget_name">Reeler counter</string>
     <string name="counter_widget_description">Your reel count for today</string>
-    <string name="buddy_widget_label_counting_off">counting is off</string>
-    <string name="buddy_widget_label_reels_today">reels today</string>
 </resources>

@@ -1,8 +1,10 @@
 # Project state
 
-**Last updated:** 2026-11-23
+**Last updated:** 2026-12-25
 **Project:** Reeler (`Rebuilt/`)
-**Active task:** None (UI-ONBOARD-011 completed this iteration)
+**Active task:** COUNT-015 (counting and logo done; Play Protect open)
+
+> COUNT-015 replaced the detection, dashboard and design-system parts described below. Until this file is rewritten at the end of that task, `SPEC.md`, `ARCHITECTURE.md` and the COUNT-015 report are current.
 
 ## Baseline
 

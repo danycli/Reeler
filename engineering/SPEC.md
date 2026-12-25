@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Reeler helps a user monitor short-form video scrolling across selected apps by counting forward feed scroll events, showing a daily count, and strictly blocking short-video access once the configured daily limit is reached. Normal app usage is never blocked.
+Reeler helps a user monitor short-form video scrolling across selected apps by counting the reels they actually watch, showing a daily count, and strictly blocking short-video access once the configured daily limit is reached. Normal app usage is never blocked.
 
 This document records the behavior visible in the current source. It is not a promise that every external app emits events in a way Reeler can count, and it does not assert runtime reliability without device verification.
 
@@ -12,33 +12,31 @@ This document records the behavior visible in the current source. It is not a pr
 - `DailyLimitPolicy.shouldBlock(count, dailyLimit)` is strictly `count >= max(1, dailyLimit)`.
 - Counting stops at the limit: `Prefs.incrementTodayStrict()` never increments past `dailyLimit`.
 - Once today's count reaches the current limit, the user cannot raise the limit until the next local day; lowering is allowed (`DailyLimitPolicy.canUpdateDailyLimit`). The limit slider enforces this.
+- While the day is locked a platform cannot be switched off either (`Prefs.setAppEnabledStrict`); that would reopen its feed.
 
 ## User-facing functionality
 
 - On first launch (`!Prefs.onboarded`) a 4-step animated onboarding runs: platform multi-select (showing normal-use areas that stay open), current daily consumption (presets 15/35/75/140 plus a 5–200 slider), problems faced (multi-select), and impact projection (weekly/monthly/yearly reels and hours at ~40 s/reel) followed by a strict daily limit slider (1–120, pre-suggested ~35% of baseline clamped to 5–40) and a "Lock In Strict Plan" action. Completion persists selections and opens the Dashboard.
-- The Dashboard opens directly (no tab switcher) with a Settings gear in the top-right. It shows:
-  - Today's count hero card: count, `/ dailyLimit`, progress bar, remaining reels or "Locked until tomorrow", and 7-day average.
-  - Time saved card: today, 7-day and yearly reclaimed time vs `estimatedDailyReels` (~40 s per reel), plus concrete equivalents (pages read, workouts, 25-minute focus blocks).
-  - Unified "Daily activity vs. limit" Canvas bar chart: even-integer Y-axis ticks (`0`, mid, max) via `computeChartScale` with ~15% headroom, dashed horizontal gridlines, a dashed daily-limit threshold line, semantic bar colors (`primary` when `< limit`, `error` when `>= limit`), a legend, a Yesterday/Avg/Under-limit summary, and a selected-day inspector (exact count and cap delta).
-  - "Weekly goal progress" Canvas chart of cumulative totals against `weeklyGoal = dailyLimit * 7`, sharing the selected weekday with the daily chart, with the same tick/gridline treatment, a dashed weekly-goal line, legend, remaining budget, and on/above-pace status.
-  - 7-day streak celebration: banner plus theme-matched confetti when all 7 days stay strictly under the limit, at most once per local day, respecting reduced-motion settings and the Settings celebration toggle.
-- Settings screen:
-  - Strict daily limit (1–120) with live weekly ceiling, a lock warning once today's count reaches the limit, and save.
-  - Appearance & display: theme palette (Purple/Emerald/Midnight/Sunset), floating-counter format (Watched/Limit vs Reels left), and the 7-day celebration toggle.
-  - Guarded short-video platforms: per-app switches with normal-use labels and enforcement that at least one platform stays enabled.
-  - Habit baseline (5–200, step 5) with live annual hours reclaimed, a read-only strict-rules summary, and the onboarding focus reminders.
-- Reeler supports Instagram (`com.instagram.android`), Facebook (`com.facebook.katana`), YouTube (`com.google.android.youtube`), and Snapchat (`com.snapchat.android`).
-- `ReelsAccessibilityService` accepts forward-dominant vertical `TYPE_VIEW_SCROLLED` deltas only while a selected/checked accessibility label identifies the app's short-video section (Instagram/Facebook "Reels", YouTube "Shorts", Snapchat "Spotlight"). It debounces accepted events globally for 700 ms, increments today's count, and refreshes the widget and overlay.
-- The floating pill is shown only in a recognized short-video section and hidden immediately on normal sections or when the app leaves the foreground.
-- At/above the limit, normal app sections (Home feed, DMs, Search, Chats, Subscriptions) remain usable. Entering or scrolling in a short-video section is immediately dismissed (Back global action plus the strict block screen) and the pill is hidden.
-- The strict block screen shows the limit, today's watched count, and that normal sections remain open. It has a single primary action that returns the user to their launcher without unlocking the short-video feed.
-- A resizable widget shows today's count, limit, counting-service status, progress, and a shortcut to the app.
+- A bottom bar switches between Today, Insights and Settings; Back returns to Today first.
+- **Today:** the film-reel counter, reels left or the locked state, a budget track, and today's count per guarded app. When counting is off it opens with the action that turns it on.
+- **Insights:** the week as a chart (each day, or the running total against seven days of the limit), average, days under the limit, and time reclaimed against the stated habit. A past day is judged by the limit it had, not by today's.
+- **Settings:** daily limit (1–120), guarded apps (at least one stays on; says when an app is not installed), floating counter on/off and format, finish (Royal/Emerald/Midnight/Sunset), weekly celebration, old habit (5–200), and updates.
+- The weekly celebration runs when all 7 days stay strictly under the limit, at most once per local day, and respects reduced motion and its switch.
+- Reeler supports Instagram (`com.instagram.android`), Facebook (`com.facebook.katana`), YouTube (`com.google.android.youtube`, plus the Morphe and ReVanced builds, which count as YouTube), and Snapchat (`com.snapchat.android`).
+- **What counts as a reel:** a reel counts once, after it has rested on screen for one second. The first reel counts. Half-swipes, going back to a watched reel, looping, opening comments and flicking past do not (`ReelWatchTracker`).
+- **Where it counts:** wherever the app's short-video player is open: its own tab, or from the home feed, a profile, search or a message. Home feeds, stories, chats and picture-in-picture do not count (`FeedReader`).
+- The floating counter is shown only while such a player is on screen and hidden otherwise.
+- At the limit, the reel that used up the budget may be finished. The next reel, or reopening the feed, closes the player (one Back) and shows the lock screen. The rest of the app stays usable.
+- The lock screen shows today's count, the time kept, and what stays open. It has a single primary action that returns the user to their launcher without unlocking the short-video feed.
+- A resizable widget shows today's count, limit, counting-service status, progress, and a shortcut to the app. It rolls over at midnight.
 - Four palettes are used by the app, overlay, and widget.
-- The accessibility service must be enabled by the user for counting; overlay permission is separately required for the floating pill.
+- After setup, a consent screen says what the accessibility service reads, does and keeps. Only its Agree button is consent; Back and "No thanks" refuse. Until someone agrees the service ignores everything, even if it is switched on in Android (`ConsentPolicy`). People who set Reeler up before this screen existed keep counting and are asked the next time they open it.
+- The Play build has no updater, no internet access and no install permission.
+- The accessibility service must be enabled by the user for counting. No overlay permission is needed: the floating counter is an accessibility overlay.
 
 ## Persistence and date behavior
 
-Settings and count values are stored locally using `SharedPreferences` in `Prefs`. Counts are keyed by `LocalDate` epoch day. Strict mode removes all bonus/cooldown/toggle state. Onboarding (`onboarded`, `estimatedDailyReels`, `problems`), pill format, celebration toggle, and `lastCelebratedEpochDay` are persisted. No Room database, synchronization, or backup policy specific to this state is implemented.
+Settings and count values are stored locally using `SharedPreferences` in `Prefs`. Counts are keyed by `LocalDate` epoch day, in total and per platform, together with the limit in force that day. Strict mode removes all bonus/cooldown/toggle state. Onboarding (`onboarded`, `estimatedDailyReels`, `problems`), pill format, celebration toggle, and `lastCelebratedEpochDay` are persisted. No Room database, synchronization, or backup policy specific to this state is implemented.
 
 ## Out of scope until specified
 

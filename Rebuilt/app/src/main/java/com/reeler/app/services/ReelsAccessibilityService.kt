@@ -1,14 +1,23 @@
 package com.reeler.app.services
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import com.reeler.app.core.data.Prefs
-import com.reeler.app.core.domain.SectionLabel
-import com.reeler.app.core.domain.ShortVideoFeedPolicy
+import com.reeler.app.core.domain.FeedSample
+import com.reeler.app.core.domain.ReelWatchTracker
 import com.reeler.app.core.domain.TrackedApps
 import com.reeler.app.feature_block.BlockReelsOverlayActivity
 import com.reeler.app.feature_overlay.ReelCounterOverlay
@@ -16,205 +25,167 @@ import com.reeler.app.feature_widget.CounterWidgetProvider
 import com.reeler.app.ui.theme.AppTheme
 
 /**
- * Strict, section-aware counting service.
+ * Watches the guarded apps' short-video players.
  *
- * - Counts forward-dominant vertical scrolls only while a recognized short-video section is
- *   active (Reels / Shorts / Spotlight).
- * - Shows the floating pill only in those sections and hides it immediately on any other
- *   recognized surface or when the app leaves the foreground.
- * - At/above the daily limit it closes only the short-video section; normal app use (Home feed,
- *   DMs, Search, Chats, Subscriptions) is never interrupted.
+ * - [FeedReader] says which reel is resting on screen; [ReelWatchTracker] decides when it has been
+ *   watched. Raw scroll events are never counted.
+ * - The floating counter is shown only while a player is on screen.
+ * - At the daily limit the player is closed. The reel that used up the budget may be finished;
+ *   the next one, or reopening the feed, is what triggers the lock.
  */
 class ReelsAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private var lastCountedAt = 0L
-    private var blockScheduled = false
+    private val reader = FeedReader()
+    private val tracker = ReelWatchTracker()
     private var overlay: ReelCounterOverlay? = null
+    private var inFeed = false
+    private var lastEnforcedAt = 0L
+    private var lockedSince: Long? = null
+    private var nextLookAt = 0L
+    private var lastDecision = ""
+    private val isDebuggable by lazy { applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
+    private val power by lazy { getSystemService(PowerManager::class.java) }
 
-    private val visibilityCheck = Runnable { refreshVisibility() }
+    private val evaluate = Runnable { evaluateScreen() }
+
+    /** Midnight and clock changes: the widget must not keep showing yesterday. */
+    private val dayChange = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            CounterWidgetProvider.refresh(context)
+            schedule(0)
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         isConnected = true
-        Prefs.get(this).countingEnabled = true
-        CounterWidgetProvider.refresh(this)
         if (overlay == null) overlay = ReelCounterOverlay(this)
-        handler.postDelayed(visibilityCheck, 250)
+        registerReceiver(dayChange, IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        })
+        CounterWidgetProvider.refresh(this)
+        schedule(EVENT_DELAY_MS)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
-        val pkg = event.packageName?.toString()
-
+        if (event == null || !Prefs.get(this).mayWatch()) return
+        val guarded = TrackedApps.platformOf(event.packageName?.toString()) != null
         when (event.eventType) {
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (pkg != null) onScrolled(pkg, event)
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED,
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
-            -> {
-                // The active window is only reliable a moment after the event.
-                handler.removeCallbacks(visibilityCheck)
-                handler.postDelayed(visibilityCheck, 250)
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (guarded) {
+                reader.onScrolled(event)
+                lookSoon()
             }
+            // Content changes constantly while anything plays, so it only earns an unhurried look,
+            // and none at all inside a player, where the timer is already looking.
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> if (guarded && !inFeed) lookSoon(CONTENT_DELAY_MS)
+            // Any app's windows can cover or uncover a feed.
+            else -> if (guarded || inFeed || event.packageName == null) lookSoon()
         }
     }
 
-    /** Re-evaluates the current surface: pill only in a recognized short-video section. */
-    private fun refreshVisibility() {
+    /** Looks shortly, however many events arrive meanwhile. */
+    private fun lookSoon(delayMs: Long = EVENT_DELAY_MS) {
+        val due = SystemClock.uptimeMillis() + delayMs
+        if (handler.hasCallbacks(evaluate) && nextLookAt <= due) return
+        schedule(delayMs)
+    }
+
+    private fun schedule(delayMs: Long) {
+        handler.removeCallbacks(evaluate)
+        nextLookAt = SystemClock.uptimeMillis() + delayMs
+        handler.postAtTime(evaluate, nextLookAt)
+    }
+
+    private fun evaluateScreen() {
         val prefs = Prefs.get(this)
-        val pkg = activeShortVideoPackage()
-        if (pkg == null || !prefs.isAppEnabled(pkg)) {
-            overlay?.hide()
+        val sample = if (prefs.mayWatch()) readFeed(prefs) else null
+        if (sample == null) {
+            leaveFeed()
             return
         }
-        if (prefs.isLocked()) {
-            overlay?.hide()
-            enforceLockIfNeeded(pkg)
+        inFeed = true
+        onFeedSample(prefs, sample)
+        // Dwell is measured by looking again. Once the reel is counted, a swipe wakes us instead.
+        schedule(if (tracker.isOnCountedReel) IDLE_SAMPLE_MS else SAMPLE_MS)
+    }
+
+    /**
+     * Looks through every app window rather than only the focused one, so a keyboard, a dialog or a
+     * floating video does not hide the feed. A feed shrunk to picture-in-picture is not one.
+     */
+    private fun readFeed(prefs: Prefs): FeedSample? {
+        if (!power.isInteractive) return null
+        return windows.asSequence()
+            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
+            .mapNotNull { it.root }
+            .mapNotNull(reader::read)
+            .firstOrNull { prefs.isAppEnabled(it.app) }
+    }
+
+    private fun onFeedSample(prefs: Prefs, sample: FeedSample) {
+        val now = SystemClock.elapsedRealtime()
+        val wasLocked = prefs.isLocked()
+        val watched = tracker.onSample(sample, now, canCount = !wasLocked)
+        if (isDebuggable) logDecision(sample, watched)
+
+        if (wasLocked) {
+            // The reel that used up the budget may be finished. Anything else closes the feed, once
+            // it has had a moment to settle, so a half-swipe on that last reel is forgiven.
+            if (tracker.isOnCountedReel) {
+                lockedSince = null
+            } else {
+                val since = lockedSince ?: now.also { lockedSince = it }
+                if (now - since >= LOCK_SETTLE_MS) {
+                    enforceLock(sample.app, now)
+                    return
+                }
+            }
+        } else if (watched) {
+            prefs.incrementTodayStrict(sample.app)
+            CounterWidgetProvider.refresh(this)
+        }
+        showOverlay(prefs)
+    }
+
+    /** Debug builds only, and never any text from the screen: just where a reel is and the verdict. */
+    private fun logDecision(sample: FeedSample, watched: Boolean) {
+        val line = "${sample.app} pos=${sample.page?.position} labels=${sample.page?.marks?.size} " +
+            "id=${sample.page?.marks?.sum()} ${if (watched) "COUNTED" else if (tracker.isOnCountedReel) "counted" else "waiting"}"
+        if (line != lastDecision) Log.i("ReelerFeed", line)
+        lastDecision = line
+    }
+
+    private fun leaveFeed() {
+        overlay?.hide()
+        if (!inFeed) return
+        inFeed = false
+        lockedSince = null
+        tracker.onFeedLeft()
+    }
+
+    private fun showOverlay(prefs: Prefs) {
+        val view = overlay ?: return
+        if (!prefs.pillEnabled) {
+            view.hide()
             return
         }
-        showOverlay(pkg)
+        view.show(prefs.todayCount(), prefs.dailyLimit, AppTheme.from(prefs.themeKey), prefs.pillDisplayMode)
     }
 
-    /** Package of the active app when a selected short-video section can be identified. */
-    private fun activeShortVideoPackage(): String? {
-        val root = rootInActiveWindow ?: return null
-        return try {
-            val pkg = root.packageName?.toString() ?: return null
-            if (!TrackedApps.contains(pkg)) return null
-            val selectedLabels = sectionLabels(root)
-            pkg.takeIf { ShortVideoFeedPolicy.isShortVideoSection(pkg, selectedLabels) }
-        } finally {
-            recycleNode(root)
-        }
-    }
-
-    private fun onScrolled(pkg: String, event: AccessibilityEvent) {
-        if (!TrackedApps.contains(pkg)) return
-
-        val prefs = Prefs.get(this)
-        if (!prefs.isAppEnabled(pkg)) return
-
-        val root = rootInActiveWindow ?: return
-        val inShortVideoSection = try {
-            val rootPackage = root.packageName?.toString()
-            rootPackage == pkg && ShortVideoFeedPolicy.shouldCountForwardScroll(
-                pkg,
-                sectionLabels(root),
-                event.scrollDeltaX,
-                event.scrollDeltaY,
-            )
-        } finally {
-            recycleNode(root)
-        }
-        if (!inShortVideoSection) {
-            // Normal sections (Home feed, DMs, Search, Chats) never count or show the pill.
-            overlay?.hide()
-            return
-        }
-
-        if (prefs.isLocked()) {
-            overlay?.hide()
-            enforceLockIfNeeded(pkg)
-            return
-        }
-
-        val now = System.currentTimeMillis()
-        if (now - lastCountedAt < SCROLL_DEBOUNCE_MS) return
-        lastCountedAt = now
-
-        prefs.incrementTodayStrict()
-        CounterWidgetProvider.refresh(this)
-
-        if (prefs.isLocked()) {
-            overlay?.hide()
-            enforceLockIfNeeded(pkg)
-        } else {
-            showOverlay(pkg)
-        }
-    }
-
-    private fun showOverlay(pkg: String) {
-        val prefs = Prefs.get(this)
-        val overlayView = overlay ?: ReelCounterOverlay(this).also { overlay = it }
-        overlayView.show(
-            count = prefs.todayCount(),
-            limit = prefs.dailyLimit,
-            accent = AppTheme.from(prefs.themeKey).accent,
-            mode = prefs.pillDisplayMode,
-        )
-    }
-
-    private fun enforceLockIfNeeded(pkg: String) {
-        val prefs = Prefs.get(this)
-        if (!prefs.isAppEnabled(pkg) || !prefs.isLocked()) return
+    /** One Back closes the player, then the lock screen explains why. Never sends a second Back. */
+    private fun enforceLock(app: String, now: Long) {
+        overlay?.hide()
+        if (now - lastEnforcedAt < ENFORCE_COOLDOWN_MS) return
+        lastEnforcedAt = now
         performGlobalAction(GLOBAL_ACTION_BACK)
-        scheduleBlock(pkg)
-    }
-
-    /** Collects labels only from selected/checked nodes; unknown context is intentionally ignored. */
-    private fun sectionLabels(root: AccessibilityNodeInfo): List<SectionLabel> {
-        val labels = mutableListOf<SectionLabel>()
-        val pending = ArrayDeque<AccessibilityNodeInfo>()
-        var visited = 0
-
-        fun collectLabel(node: AccessibilityNodeInfo) = node.toSectionLabels().let(labels::addAll)
-
-        collectLabel(root)
-        for (index in 0 until root.childCount) {
-            if (pending.size >= MAX_CONTEXT_NODES) break
-            root.getChild(index)?.let(pending::addLast)
-        }
-
-        while (pending.isNotEmpty()) {
-            val node = pending.removeFirst()
-            if (visited >= MAX_CONTEXT_NODES) {
-                recycleNode(node)
-                continue
-            }
-            visited++
-            try {
-                collectLabel(node)
-                for (index in 0 until node.childCount) {
-                    if (visited + pending.size >= MAX_CONTEXT_NODES) break
-                    node.getChild(index)?.let(pending::addLast)
-                }
-            } finally {
-                recycleNode(node)
-            }
-        }
-        return labels
-    }
-
-    @Suppress("DEPRECATION")
-    private fun AccessibilityNodeInfo.toSectionLabels(): List<SectionLabel> {
-        val selected = isSelected
-        val checked = isCheckable && isChecked
-        if (!selected && !checked) return emptyList()
-        return buildList {
-            text?.toString()?.takeIf(String::isNotBlank)?.let {
-                add(SectionLabel(it, isSelected = selected, isChecked = checked))
-            }
-            contentDescription?.toString()?.takeIf(String::isNotBlank)?.let {
-                add(SectionLabel(it, isSelected = selected, isChecked = checked))
-            }
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun recycleNode(node: AccessibilityNodeInfo) = node.recycle()
-
-    private fun scheduleBlock(pkg: String) {
-        if (blockScheduled) return
-        blockScheduled = true
         handler.postDelayed({
-            blockScheduled = false
-            overlay?.hide()
             startActivity(
-                Intent(this, BlockReelsOverlayActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    putExtra(BlockReelsOverlayActivity.EXTRA_PACKAGE_NAME, pkg)
-                }
+                Intent(this, BlockReelsOverlayActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(BlockReelsOverlayActivity.EXTRA_PACKAGE_NAME, app),
             )
         }, BLOCK_DELAY_MS)
     }
@@ -222,19 +193,22 @@ class ReelsAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
-        isConnected = false
-        Prefs.get(this).countingEnabled = false
-        CounterWidgetProvider.refresh(this)
-        overlay?.hide()
+        disconnect()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        isConnected = false
-        Prefs.get(this).countingEnabled = false
-        overlay?.hide()
+        disconnect()
         super.onDestroy()
+    }
+
+    private fun disconnect() {
+        handler.removeCallbacksAndMessages(null)
+        overlay?.hide()
+        if (!isConnected) return
+        isConnected = false
+        runCatching { unregisterReceiver(dayChange) }
+        CounterWidgetProvider.refresh(this)
     }
 
     companion object {
@@ -245,10 +219,29 @@ class ReelsAccessibilityService : AccessibilityService() {
          */
         @Volatile
         var isConnected: Boolean = false
-            private set
+            private set(value) {
+                field = value
+                onConnectionChanged?.invoke()
+            }
 
-        private const val SCROLL_DEBOUNCE_MS = 700L
+        /** Told, on the main thread, when Android starts or stops the service. Set while the app is open. */
+        var onConnectionChanged: (() -> Unit)? = null
+
+        /** Whether the user has the service switched on in system settings. */
+        fun isEnabled(context: Context): Boolean {
+            val expected = ComponentName(context, ReelsAccessibilityService::class.java)
+            return Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            ).orEmpty().split(':').any { ComponentName.unflattenFromString(it) == expected }
+        }
+
+        private const val EVENT_DELAY_MS = 120L
+        private const val CONTENT_DELAY_MS = 700L
+        private const val SAMPLE_MS = 250L
+        private const val IDLE_SAMPLE_MS = 1_000L
+        private const val LOCK_SETTLE_MS = 200L
         private const val BLOCK_DELAY_MS = 350L
-        private const val MAX_CONTEXT_NODES = 500
+        private const val ENFORCE_COOLDOWN_MS = 1_500L
     }
 }

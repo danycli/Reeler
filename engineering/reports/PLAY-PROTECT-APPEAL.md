@@ -1,15 +1,12 @@
 # Play Protect block — why it happens and the official way out
 
+> **Updated 2026-12-25.** Google's page now states the cause outright. The hashes below are for the old 1.2.0 release; replace them when a new release is out.
+
 ## Why an APK cannot be "built" to avoid it
 
-Play Protect is a Google-side reputation and safety verdict, not a property of the file. Reeler requests
-three sensitive capabilities — accessibility service, overlay, and battery-exemption — and is signed with
-a certificate that has no install history. Play Protect treats "unknown certificate + high-risk
-permissions, delivered outside Play" as unverified and blocks or warns. Nothing about APK size,
-compression, signature scheme version, or minification changes that: a 2 MB build and a 200 MB build are
-judged the same way. This is also why debug-signed test builds often install without a warning while the
-release build does not — the debug key is one Android has already seen installed many times on that
-device.
+Google [lists four sensitive permissions](https://developers.google.com/android/play-protect/warning-dev-guidance) and says Play Protect **automatically blocks** an app that declares any of them when it is installed from a browser, a messaging app or a file manager. One of the four is the accessibility service, which is how Reeler counts. File size, signing and the number of other permissions do not change that.
+
+What works: Google Play (`PLAY-INTERNAL-TESTING.md`), installing over USB, or an accepted appeal. Do not advise people to turn Play Protect off: Google tells developers not to.
 
 ## Which dialog you are looking at
 
@@ -64,10 +61,8 @@ short-video feed when the user's own daily limit is reached.
 
 Permissions and why they are needed:
 - BIND_ACCESSIBILITY_SERVICE: the only way Android exposes view-hierarchy and scroll events used to
-  count a reel and to close the feed. The service reads no text, captures no credentials, performs no
-  gestures for the user and transmits nothing.
-- SYSTEM_ALERT_WINDOW: optional floating counter drawn over the feed.
-- REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: keeps counting alive with the screen off; optional.
+  count a reel and to close the feed. It reads the labels on a reel in memory to recognise it, stores and
+  transmits none of them, performs no gestures, and does nothing until the user agrees in the app.
 - REQUEST_INSTALL_PACKAGES: used only by the app's own updater to install a newer version of itself
   from this project's GitHub releases. The Play build of the same app omits this permission entirely.
 
@@ -89,10 +84,7 @@ download.
 
 - **Play internal testing** — `dist/Reeler-1.2.0-play.aab`; Play-signed installs carry no warning.
 - **`dist/install-reeler.bat`** or `adb install -r dist/Reeler-1.2.0.apk` — adb bypasses the scanner.
-- **On the phone** — *More details → Install anyway*, or turn off *Scan apps with Play Protect* for the
-  install and turn it back on afterwards.
-- **Play build variant** — `dist/Reeler-1.2.0-play.apk` has no `REQUEST_INSTALL_PACKAGES`, one fewer
-  high-risk signal, if you want to try a sideload that looks less capable.
+- **On the phone** — *More details → Install anyway*, where the dialog offers it.
 
 ## If every path is blocked
 

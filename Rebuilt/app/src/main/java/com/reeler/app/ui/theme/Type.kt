@@ -119,9 +119,9 @@ val ReelerTypography = Typography(
     labelLarge = TextStyle(
         fontFamily = TextFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.1.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.sp,
     ),
     labelMedium = TextStyle(
         fontFamily = TextFont,
@@ -141,15 +141,6 @@ val ReelerTypography = Typography(
 
 /** Reeler-specific styles that do not map onto a Material slot. */
 object ReelerTextStyles {
-
-    /** Small uppercase section kicker: tracked out, muted, never bold. */
-    val eyebrow = TextStyle(
-        fontFamily = TextFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 1.4.sp,
-    )
 
     /** Numerals inside charts and pills. */
     val numeral = TextStyle(

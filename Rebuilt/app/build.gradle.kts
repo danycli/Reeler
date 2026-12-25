@@ -37,9 +37,9 @@ android {
         applicationId = "com.reeler.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
-        // In-app APK installation; the Play variant overrides this to false.
+        versionCode = 4
+        versionName = "1.3.0"
+        // Whether this build updates itself; the Play variant overrides this to false.
         resValue("bool", "self_update_install", "true")
     }
 
@@ -55,14 +55,18 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs beside the signed release, so testing never touches a user's real counts.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
-        // Play build: same code and signing, but updates open the release page instead of
-        // installing an APK, because Play forbids REQUEST_INSTALL_PACKAGES for distributed apps.
+        // Play build: same code and signing, but without the updater, its permissions or internet
+        // access, because only Google Play may update an app it distributes.
         create("play") {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")

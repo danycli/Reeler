@@ -1,6 +1,8 @@
 package com.reeler.app.core.data
 
 import android.content.Context
+import android.content.SharedPreferences
+import com.reeler.app.core.domain.ConsentPolicy
 import com.reeler.app.core.domain.DailyLimitPolicy
 import com.reeler.app.core.domain.TrackedApps
 import com.reeler.app.core.domain.WeeklyStatisticsPolicy
@@ -51,10 +53,27 @@ class Prefs private constructor(context: Context) {
         }
 
     /** True once the first-run onboarding flow has been completed. */
+    /** The answer given on the accessibility consent screen, or null if it was never shown. */
+    var accessibilityConsent: Boolean?
+        get() = if (sp.contains(KEY_CONSENT)) sp.getBoolean(KEY_CONSENT, false) else null
+        set(value) {
+            sp.edit().apply { if (value == null) remove(KEY_CONSENT) else putBoolean(KEY_CONSENT, value) }.apply()
+        }
+
+    /** False until the person agrees; the service then ignores everything it is sent. */
+    fun mayWatch(): Boolean = ConsentPolicy.mayWatch(accessibilityConsent, onboarded)
+
     var onboarded: Boolean
         get() = sp.getBoolean(KEY_ONBOARDED, false)
         set(value) {
             sp.edit().putBoolean(KEY_ONBOARDED, value).apply()
+        }
+
+    /** Whether the floating counter is shown over short-video feeds. */
+    var pillEnabled: Boolean
+        get() = sp.getBoolean(KEY_PILL_ENABLED, true)
+        set(value) {
+            sp.edit().putBoolean(KEY_PILL_ENABLED, value).apply()
         }
 
     var pillDisplayMode: PillDisplayMode
@@ -74,13 +93,6 @@ class Prefs private constructor(context: Context) {
         get() = sp.getBoolean(KEY_CELEBRATION_ENABLED, true)
         set(value) {
             sp.edit().putBoolean(KEY_CELEBRATION_ENABLED, value).apply()
-        }
-
-    /** True while the accessibility service is connected (status only — not a user toggle). */
-    var countingEnabled: Boolean
-        get() = sp.getBoolean(KEY_COUNTING_ENABLED, false)
-        set(value) {
-            sp.edit().putBoolean(KEY_COUNTING_ENABLED, value).apply()
         }
 
     /** Whether the app may check GitHub releases for updates in the background. */
@@ -115,18 +127,31 @@ class Prefs private constructor(context: Context) {
 
     fun todayCount(): Int = countFor(today())
 
-    fun setTodayCount(count: Int) {
-        sp.edit().putInt(KEY_COUNT + today(), count.coerceAtLeast(0)).apply()
-    }
+    /** Today's count for one platform. */
+    fun todayCountFor(app: String): Int = sp.getInt(appCountKey(today(), app), 0)
 
-    /** Strict increment: stops once today's count reaches the configured limit. */
-    fun incrementTodayStrict(): Int {
-        val current = todayCount()
+    /** The limit in force on [epochDay], recorded when that day's first reel was counted. */
+    fun limitFor(epochDay: Long): Int? =
+        sp.getInt(KEY_DAY_LIMIT + epochDay, 0).takeIf { it > 0 }
+
+    /**
+     * Counts one watched reel in [app]. Stops once today's count reaches the limit. The total, the
+     * platform's share and the day's limit are written in one commit, so they cannot disagree.
+     */
+    fun incrementTodayStrict(app: String): Int {
+        val day = today()
+        val current = countFor(day)
         if (DailyLimitPolicy.shouldBlock(current, dailyLimit)) return current
         val next = current + 1
-        setTodayCount(next)
+        sp.edit()
+            .putInt(KEY_COUNT + day, next)
+            .putInt(appCountKey(day, app), sp.getInt(appCountKey(day, app), 0) + 1)
+            .putInt(KEY_DAY_LIMIT + day, dailyLimit)
+            .apply()
         return next
     }
+
+    private fun appCountKey(day: Long, app: String) = "$KEY_COUNT${day}_$app"
 
     /** Initial limit set during onboarding, before strict enforcement begins. */
     fun setInitialLimit(limit: Int) {
@@ -138,6 +163,7 @@ class Prefs private constructor(context: Context) {
         val clamped = nextLimit.coerceIn(MIN_LIMIT, DailyLimitPolicy.STRICT_MAX_LIMIT)
         if (!DailyLimitPolicy.canUpdateDailyLimit(dailyLimit, clamped, todayCount())) return false
         dailyLimit = clamped
+        sp.edit().putInt(KEY_DAY_LIMIT + today(), clamped).apply()
         return true
     }
 
@@ -145,6 +171,16 @@ class Prefs private constructor(context: Context) {
     fun isLocked(): Boolean = DailyLimitPolicy.shouldBlock(todayCount(), dailyLimit)
 
     fun isAppEnabled(pkg: String): Boolean = sp.getBoolean(KEY_APP + pkg, true)
+
+    /**
+     * Strict toggle: a platform cannot be switched off while the day is locked, which would
+     * otherwise reopen its feed, and the last guarded platform always stays on.
+     */
+    fun setAppEnabledStrict(pkg: String, enabled: Boolean): Boolean {
+        if (!enabled && (isLocked() || enabledAppCount() <= 1)) return false
+        setAppEnabled(pkg, enabled)
+        return true
+    }
 
     fun setAppEnabled(pkg: String, enabled: Boolean) {
         sp.edit().putBoolean(KEY_APP + pkg, enabled).apply()
@@ -178,6 +214,12 @@ class Prefs private constructor(context: Context) {
         }
     }
 
+    fun addListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        sp.registerOnSharedPreferenceChangeListener(listener)
+
+    fun removeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        sp.unregisterOnSharedPreferenceChangeListener(listener)
+
     companion object {
         const val MIN_LIMIT = 1
         const val DEFAULT_DAILY_LIMIT = 30
@@ -190,16 +232,18 @@ class Prefs private constructor(context: Context) {
         private const val KEY_DAILY_LIMIT = "daily_limit"
         private const val KEY_ESTIMATED_DAILY = "estimated_daily"
         private const val KEY_PROBLEMS = "problems"
+        private const val KEY_CONSENT = "accessibility_consent"
         private const val KEY_ONBOARDED = "onboarded_v2"
+        private const val KEY_PILL_ENABLED = "pill_enabled"
         private const val KEY_PILL_MODE = "pill_display_mode"
         private const val KEY_CELEBRATION_ENABLED = "celebration_enabled"
-        private const val KEY_COUNTING_ENABLED = "counting_enabled"
         private const val KEY_LAST_CELEBRATED = "last_celebrated_day"
         private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check_ms"
         private const val KEY_DISMISSED_UPDATE = "dismissed_update_version"
         private const val KEY_TRACKED_SINCE = "tracked_since"
         private const val KEY_COUNT = "count_"
+        private const val KEY_DAY_LIMIT = "limit_"
         private const val KEY_APP = "app_"
 
         private const val MODE_FRACTION = "fraction"

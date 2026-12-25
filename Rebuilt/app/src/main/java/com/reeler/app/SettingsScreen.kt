@@ -1,33 +1,29 @@
 package com.reeler.app
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,30 +31,34 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.reeler.app.core.data.PillDisplayMode
+import com.reeler.app.core.data.Prefs
+import com.reeler.app.core.domain.DailyLimitPolicy
 import com.reeler.app.core.domain.TrackedApps
 import com.reeler.app.ui.BrandMarks
 import com.reeler.app.ui.Caption
-import com.reeler.app.ui.CircleIconButton
 import com.reeler.app.ui.Hairline
+import com.reeler.app.ui.PlatformBadge
 import com.reeler.app.ui.PrimaryButton
-import com.reeler.app.ui.ReelerCard
 import com.reeler.app.ui.ReelerSlider
-import com.reeler.app.ui.SectionLabel
-import com.reeler.app.ui.StatusPill
+import com.reeler.app.ui.SegmentedControl
+import com.reeler.app.ui.Slab
+import com.reeler.app.ui.SlabTitle
+import com.reeler.app.ui.SwitchRow
+import com.reeler.app.ui.TextAction
+import com.reeler.app.ui.raised
+import com.reeler.app.ui.settleIn
 import com.reeler.app.ui.theme.AppTheme
-import com.reeler.app.ui.theme.ReelerTextStyles
 import com.reeler.app.ui.theme.ReelerTokens
 
 @Composable
 fun SettingsScreen(
     state: HomeUiState,
-    onBack: () -> Unit,
     onSetLimit: (Int) -> Unit,
     onPickTheme: (AppTheme) -> Unit,
+    onTogglePill: (Boolean) -> Unit,
     onSetPillMode: (PillDisplayMode) -> Unit,
     onToggleCelebration: (Boolean) -> Unit,
     onToggleApp: (String, Boolean) -> Unit,
@@ -66,272 +66,183 @@ fun SettingsScreen(
     onCheckForUpdates: () -> Unit,
     onToggleAutoCheck: (Boolean) -> Unit,
     onShowUpdate: () -> Unit,
+    onOpenPrivacy: () -> Unit,
 ) {
-    BackHandler(onBack = onBack)
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(top = 18.dp, bottom = 28.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 24.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        SettingsTopBar(onBack)
-
-        LimitSection(state = state, onSetLimit = onSetLimit)
-
-        AppearanceSection(
-            state = state,
-            onPickTheme = onPickTheme,
-            onToggleCelebration = onToggleCelebration,
+        Text(
+            text = "Settings",
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(horizontal = 8.dp),
         )
-
-        FloatingCounterSection(state = state, onSetPillMode = onSetPillMode)
-
-        GuardedPlatformsSection(state = state, onToggleApp = onToggleApp)
-
-        HabitBaselineSection(state = state, onSetBaseline = onSetBaseline)
-
-        AppUpdatesSection(
-            state = state,
-            onCheckForUpdates = onCheckForUpdates,
-            onToggleAutoCheck = onToggleAutoCheck,
-            onShowUpdate = onShowUpdate,
-        )
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "Reeler ${state.appVersion}",
-                style = ReelerTextStyles.eyebrow,
-                color = ReelerTokens.muted,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Counts and settings never leave this device.",
-                style = MaterialTheme.typography.labelSmall,
-                color = ReelerTokens.muted,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingsTopBar(onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CircleIconButton(
-            painter = painterResource(R.drawable.ic_back),
-            contentDescription = "Back",
-            onClick = onBack,
-        )
-        Spacer(Modifier.width(14.dp))
+        LimitSlab(state, onSetLimit, Modifier.settleIn(0))
+        PlatformsSlab(state, onToggleApp, Modifier.settleIn(1))
+        FloatingCounterSlab(state, onTogglePill, onSetPillMode, Modifier.settleIn(2))
+        FinishSlab(state, onPickTheme, onToggleCelebration, Modifier.settleIn(3))
+        BaselineSlab(state, onSetBaseline)
+        UpdatesSlab(state, onCheckForUpdates, onToggleAutoCheck, onShowUpdate)
         Column {
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = "STRICT MODE",
-                style = ReelerTextStyles.eyebrow,
-                color = ReelerTokens.muted,
-            )
+            Caption("Counts and settings stay on this phone.", Modifier.padding(horizontal = 8.dp))
+            TextAction("Privacy policy", onOpenPrivacy)
         }
     }
 }
 
 @Composable
-private fun LimitSection(state: HomeUiState, onSetLimit: (Int) -> Unit) {
-    var draft by remember(state.limit) { mutableFloatStateOf(state.limit.toFloat()) }
-    val maxLimit = if (state.locked) state.limit.coerceAtLeast(1) else 120
-    val draftInt = draft.toInt().coerceIn(1, maxLimit)
-    val changed = draftInt != state.limit
+private fun LimitSlab(state: HomeUiState, onSetLimit: (Int) -> Unit, modifier: Modifier) {
+    var draft by rememberSaveable(state.limit) { mutableIntStateOf(state.limit) }
+    val maxLimit = if (state.locked) state.limit.coerceAtLeast(1) else DailyLimitPolicy.STRICT_MAX_LIMIT
+    val shown = draft.coerceIn(Prefs.MIN_LIMIT, maxLimit)
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = "Daily limit")
-        ReelerCard {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Reels allowed",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ReelerTokens.muted,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = draftInt.toString(),
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "per day",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ReelerTokens.muted,
-                            modifier = Modifier.padding(bottom = 7.dp),
-                        )
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "USED TODAY",
-                        style = ReelerTextStyles.eyebrow,
-                        color = ReelerTokens.muted,
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        text = "${state.count} of ${state.limit}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-
-            ReelerSlider(
-                value = draft.coerceIn(1f, maxLimit.toFloat()),
-                valueRange = 1f..maxLimit.toFloat(),
-                steps = (maxLimit - 2).coerceAtLeast(0),
-                onValueChange = { draft = it },
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("1", style = MaterialTheme.typography.labelSmall, color = ReelerTokens.muted)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "$maxLimit",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ReelerTokens.muted,
-                )
-            }
-
+    Slab(modifier) {
+        SlabTitle("Daily limit")
+        Spacer(Modifier.height(8.dp))
+        ValueWithUnit(shown, "reels a day")
+        ReelerSlider(shown, Prefs.MIN_LIMIT..maxLimit, { draft = it }, "Daily limit")
+        Caption(
             if (state.locked) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Limit reached today. Lowering is allowed; raising unlocks tomorrow.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
-            if (changed) {
-                Spacer(Modifier.height(14.dp))
-                PrimaryButton(
-                    text = "Save limit",
-                    onClick = { onSetLimit(draftInt) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+                "You've reached today's limit, so it can only go down. You can raise it tomorrow."
+            } else {
+                "${state.count} used today. Once you reach the limit, it can't be raised until tomorrow."
+            },
+        )
+        if (shown != state.limit) {
+            Spacer(Modifier.height(16.dp))
+            PrimaryButton("Save limit", { onSetLimit(shown) }, Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun AppearanceSection(
+private fun ValueWithUnit(value: Int, unit: String) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.displayMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = unit,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ReelerTokens.muted,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun PlatformsSlab(state: HomeUiState, onToggleApp: (String, Boolean) -> Unit, modifier: Modifier) {
+    val enabledCount = TrackedApps.all.count { state.perApp[it] ?: true }
+    Slab(modifier) {
+        SlabTitle("Guarded apps")
+        Spacer(Modifier.height(8.dp))
+        TrackedApps.all.forEachIndexed { index, pkg ->
+            val checked = state.perApp[pkg] ?: true
+            val installed = pkg in state.installedApps
+            val mayTurnOff = !state.locked && enabledCount > 1
+            SwitchRow(
+                title = BrandMarks.label(pkg),
+                detail = when {
+                    !installed -> "Not installed on this phone"
+                    checked && state.locked -> "Locked on until tomorrow"
+                    checked && enabledCount <= 1 -> "At least one app stays guarded"
+                    else -> "${TrackedApps.normalSectionName(pkg)} stay open"
+                },
+                checked = checked,
+                enabled = !checked || mayTurnOff,
+                onToggle = { onToggleApp(pkg, it) },
+                leading = { PlatformBadge(pkg) },
+            )
+            if (index != TrackedApps.all.lastIndex) Hairline(startPadding = 56.dp)
+        }
+    }
+}
+
+@Composable
+private fun FloatingCounterSlab(
+    state: HomeUiState,
+    onTogglePill: (Boolean) -> Unit,
+    onSetPillMode: (PillDisplayMode) -> Unit,
+    modifier: Modifier,
+) {
+    val remaining = (state.limit - state.count).coerceAtLeast(0)
+    Slab(modifier) {
+        SwitchRow(
+            title = "Floating counter",
+            detail = "Shown over reels, never over the rest of the app",
+            checked = state.pillEnabled,
+            onToggle = onTogglePill,
+        )
+        if (state.pillEnabled) {
+            Spacer(Modifier.height(8.dp))
+            SegmentedControl(
+                options = listOf("${state.count} / ${state.limit}", "$remaining left"),
+                selectedIndex = if (state.pillDisplayMode == PillDisplayMode.REMAINING) 1 else 0,
+                onSelect = { onSetPillMode(if (it == 1) PillDisplayMode.REMAINING else PillDisplayMode.FRACTION) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FinishSlab(
     state: HomeUiState,
     onPickTheme: (AppTheme) -> Unit,
     onToggleCelebration: (Boolean) -> Unit,
+    modifier: Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = "Appearance")
-        ReelerCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Theme",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = state.theme.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTheme.entries.forEach { theme ->
-                    ThemeTile(
-                        theme = theme,
-                        selected = theme == state.theme,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onPickTheme(theme) },
-                    )
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            Hairline()
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "7-day celebration",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "Confetti when every tracked day stays under limit.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ReelerTokens.muted,
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Switch(
-                    checked = state.celebrationEnabled,
-                    onCheckedChange = onToggleCelebration,
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                )
+    Slab(modifier) {
+        SlabTitle("Finish")
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppTheme.entries.forEach { theme ->
+                FinishSwatch(theme, theme == state.theme, Modifier.weight(1f)) { onPickTheme(theme) }
             }
         }
+        Spacer(Modifier.height(16.dp))
+        Hairline()
+        SwitchRow(
+            title = "Weekly celebration",
+            detail = "When all seven days stay under your limit",
+            checked = state.celebrationEnabled,
+            onToggle = onToggleCelebration,
+        )
     }
 }
 
 @Composable
-private fun ThemeTile(
-    theme: AppTheme,
-    selected: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
+private fun FinishSwatch(theme: AppTheme, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                } else {
-                    ReelerTokens.subtleFill
-                },
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                } else {
-                    ReelerTokens.hairline
-                },
-                shape = RoundedCornerShape(14.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier
-                .size(18.dp)
-                .clip(CircleShape)
-                .background(Color(theme.accent)),
-        )
+            modifier = Modifier
+                .size(48.dp)
+                .raised(
+                    RoundedCornerShape(16.dp),
+                    elevation = if (selected) 10.dp else 4.dp,
+                    fill = Brush.verticalGradient(listOf(Color(theme.surfaceTop), Color(theme.background))),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(if (selected) 20.dp else 8.dp).background(Color(theme.accent), CircleShape))
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             text = theme.label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = if (selected) MaterialTheme.colorScheme.onSurface else ReelerTokens.muted,
             maxLines = 1,
         )
@@ -339,355 +250,60 @@ private fun ThemeTile(
 }
 
 @Composable
-private fun FloatingCounterSection(state: HomeUiState, onSetPillMode: (PillDisplayMode) -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
-    val remaining = (state.limit - state.count).coerceAtLeast(0)
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = "Floating counter")
-        ReelerCard {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(96.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(accent.copy(alpha = 0.12f), accent.copy(alpha = 0.02f)),
-                        ),
-                    )
-                    .border(1.dp, ReelerTokens.hairline, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(100.dp))
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f))
-                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(100.dp))
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (state.pillDisplayMode == PillDisplayMode.REMAINING) {
-                        Text(
-                            text = remaining.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = accent,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "left",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ReelerTokens.muted,
-                        )
-                    } else {
-                        Text(
-                            text = state.count.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = accent,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "/ ${state.limit}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ReelerTokens.muted,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillModeCard(
-                    title = "Count of limit",
-                    detail = "${state.count} / ${state.limit}",
-                    selected = state.pillDisplayMode == PillDisplayMode.FRACTION,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onSetPillMode(PillDisplayMode.FRACTION) },
-                )
-                PillModeCard(
-                    title = "Reels left",
-                    detail = "$remaining left",
-                    selected = state.pillDisplayMode == PillDisplayMode.REMAINING,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onSetPillMode(PillDisplayMode.REMAINING) },
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Caption("The pill only appears over short-video feeds, never on home screens.")
+private fun BaselineSlab(state: HomeUiState, onSetBaseline: (Int) -> Unit) {
+    var draft by rememberSaveable(state.estimatedDailyReels) { mutableIntStateOf(state.estimatedDailyReels) }
+    Slab {
+        SlabTitle("Your old habit")
+        Spacer(Modifier.height(8.dp))
+        ValueWithUnit(draft, "reels a day before Reeler")
+        ReelerSlider(draft, Prefs.MIN_BASELINE..Prefs.MAX_BASELINE, { draft = it }, "Old daily habit", step = 5)
+        Caption("Only used to estimate the time you get back. It never changes your limit.")
+        if (draft != state.estimatedDailyReels) {
+            Spacer(Modifier.height(16.dp))
+            PrimaryButton("Save habit", { onSetBaseline(draft) }, Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun PillModeCard(
-    title: String,
-    detail: String,
-    selected: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                } else {
-                    ReelerTokens.subtleFill
-                },
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                } else {
-                    ReelerTokens.hairline
-                },
-                shape = RoundedCornerShape(14.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = detail,
-            style = MaterialTheme.typography.labelSmall,
-            color = ReelerTokens.muted,
-        )
-    }
-}
-
-@Composable
-private fun GuardedPlatformsSection(state: HomeUiState, onToggleApp: (String, Boolean) -> Unit) {
-    val enabledCount = TrackedApps.all.count { state.perApp[it] ?: true }
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = "Guarded platforms")
-        ReelerCard(contentPadding = 18.dp) {
-            TrackedApps.all.forEachIndexed { index, pkg ->
-                val checked = state.perApp[pkg] ?: true
-                val isLastActive = checked && enabledCount <= 1
-                PlatformRow(
-                    pkg = pkg,
-                    checked = checked,
-                    isLastActive = isLastActive,
-                    onToggle = { next ->
-                        if (!(isLastActive && !next)) {
-                            onToggleApp(pkg, next)
-                        }
-                    },
-                )
-                if (index != TrackedApps.all.lastIndex) {
-                    Hairline(startPadding = 48.dp)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Caption("At least one platform stays guarded, so strict mode always has something to protect.")
-        }
-    }
-}
-
-@Composable
-private fun PlatformRow(
-    pkg: String,
-    checked: Boolean,
-    isLastActive: Boolean,
-    onToggle: (Boolean) -> Unit,
-) {
-    val brand = BrandMarks.color(pkg)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(brand.copy(alpha = 0.12f))
-                .border(1.dp, brand.copy(alpha = 0.22f), RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(BrandMarks.icon(pkg)),
-                contentDescription = null,
-                tint = brand,
-                modifier = Modifier.size(21.dp),
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = BrandMarks.label(pkg),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(1.dp))
-            Text(
-                text = if (isLastActive) {
-                    "Required — the last guarded platform"
-                } else {
-                    TrackedApps.normalSectionName(pkg)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isLastActive) MaterialTheme.colorScheme.error else ReelerTokens.muted,
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun HabitBaselineSection(state: HomeUiState, onSetBaseline: (Int) -> Unit) {
-    var baseline by remember(state.estimatedDailyReels) {
-        mutableFloatStateOf(state.estimatedDailyReels.toFloat())
-    }
-    val baselineInt = baseline.toInt().coerceIn(5, 200)
-    val changed = baselineInt != state.estimatedDailyReels
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = "Habit baseline")
-        ReelerCard {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Reels before Reeler",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ReelerTokens.muted,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = baselineInt.toString(),
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "per day",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ReelerTokens.muted,
-                            modifier = Modifier.padding(bottom = 7.dp),
-                        )
-                    }
-                }
-            }
-            ReelerSlider(
-                value = baseline.coerceIn(5f, 200f),
-                valueRange = 5f..200f,
-                steps = 38,
-                onValueChange = { baseline = it },
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("5", style = MaterialTheme.typography.labelSmall, color = ReelerTokens.muted)
-                Spacer(Modifier.weight(1f))
-                Text("200", style = MaterialTheme.typography.labelSmall, color = ReelerTokens.muted)
-            }
-            Spacer(Modifier.height(12.dp))
-            Caption("Used only to estimate the time you reclaim. It never changes your limit.")
-            if (changed) {
-                Spacer(Modifier.height(14.dp))
-                PrimaryButton(
-                    text = "Update baseline",
-                    onClick = { onSetBaseline(baselineInt) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AppUpdatesSection(
+private fun UpdatesSlab(
     state: HomeUiState,
     onCheckForUpdates: () -> Unit,
     onToggleAutoCheck: (Boolean) -> Unit,
     onShowUpdate: () -> Unit,
 ) {
     val available = state.updateAvailableVersion
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = "App updates")
-        ReelerCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Reeler",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ReelerTokens.muted,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "v${state.appVersion}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                if (available != null) {
-                    StatusPill(
-                        label = "v$available ready",
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    StatusPill(label = "Up to date", tint = ReelerTokens.muted)
-                }
+    Slab {
+        SlabTitle(if (state.updatesHere) "Updates" else "About")
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(painterResource(R.drawable.reeler_logo), contentDescription = null, modifier = Modifier.size(48.dp))
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text("Reeler", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("Version ${state.appVersion}", style = MaterialTheme.typography.labelMedium, color = ReelerTokens.muted)
             }
-
-            Spacer(Modifier.height(14.dp))
-            Hairline()
+        }
+        // Copies from Google Play are updated by Google Play.
+        if (!state.updatesHere) return@Slab
+        Hairline()
+        SwitchRow(
+            title = "Check automatically",
+            detail = "Every 6 hours while Reeler is open",
+            checked = state.autoCheckUpdates,
+            onToggle = onToggleAutoCheck,
+        )
+        Spacer(Modifier.height(8.dp))
+        PrimaryButton(
+            text = if (available != null) "Install $available" else "Check for updates",
+            onClick = if (available != null) onShowUpdate else onCheckForUpdates,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        state.updateStatus?.let {
             Spacer(Modifier.height(12.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Check automatically",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "20 s after launch, then every 6 hours",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ReelerTokens.muted,
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Switch(
-                    checked = state.autoCheckUpdates,
-                    onCheckedChange = onToggleAutoCheck,
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                )
-            }
-
-            Spacer(Modifier.height(14.dp))
-            PrimaryButton(
-                text = if (available != null) "Install v$available" else "Check for updates",
-                onClick = if (available != null) onShowUpdate else onCheckForUpdates,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            state.updateStatus?.let { message ->
-                Spacer(Modifier.height(10.dp))
-                Caption(message)
-            }
+            Caption(it)
         }
     }
 }
-
-
-

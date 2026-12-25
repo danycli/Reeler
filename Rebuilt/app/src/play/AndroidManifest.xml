@@ -2,10 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Play-distributed apps must not install APKs themselves, so the updater opens the release
-         page instead. Sideloaded builds keep the permission and the in-app installer. -->
+    <!-- Only Google Play may update an app it distributes, so this build has no updater. Nothing
+         else in Reeler uses the network, which leaves the Play build with no internet access. -->
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+
+    <application>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            tools:node="remove" />
+    </application>
 
 </manifest>

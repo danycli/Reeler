@@ -59,4 +59,17 @@ class WeeklyStatisticsPolicyTest {
         assertEquals(today.minusDays(6), result.days.first().date)
         assertEquals(today, result.days.last().date)
     }
+
+    @Test
+    fun aPastDayIsJudgedByTheLimitItHad() {
+        val today = LocalDate.of(2026, 12, 25)
+        val history = listOf(today to 10, today.minusDays(1) to 30)
+
+        val raisedSince = WeeklyStatisticsPolicy.summarize(history, effectiveLimit = 60) {
+            if (it == today) null else 30
+        }
+
+        assertEquals(1, raisedSince.daysUnderLimit)
+        assertEquals(30, raisedSince.days.first().limit)
+    }
 }

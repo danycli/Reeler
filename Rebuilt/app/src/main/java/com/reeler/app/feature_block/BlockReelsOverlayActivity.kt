@@ -5,50 +5,53 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.reeler.app.R
 import com.reeler.app.core.data.Prefs
+import com.reeler.app.core.domain.ReelProjectionsPolicy
 import com.reeler.app.core.domain.TrackedApps
+import com.reeler.app.ui.BrandMarks
+import com.reeler.app.ui.PlatformBadge
+import com.reeler.app.ui.PrimaryButton
+import com.reeler.app.ui.ReelCounter
+import com.reeler.app.ui.rememberDeviceTilt
+import com.reeler.app.ui.settleIn
 import com.reeler.app.ui.theme.AppTheme
 import com.reeler.app.ui.theme.ReelerTheme
+import com.reeler.app.ui.theme.ReelerTokens
 
 /**
- * Strict lock screen shown when the short-video section is opened at/above the daily limit.
- * It explains that the limit is reached, how many reels were watched, and that normal app
- * sections remain usable. The only action returns the user to their home launcher without
- * unlocking the short-video feed.
+ * Shown when a short-video feed is open at the daily limit. The feed itself has already been
+ * closed; the only action goes to the launcher, so nothing here can reopen it.
  */
 class BlockReelsOverlayActivity : ComponentActivity() {
 
+    private var pkg by mutableStateOf(TrackedApps.INSTAGRAM)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        readPackage(intent)
         val prefs = Prefs.get(this)
-        val pkg = intent.getStringExtra(EXTRA_PACKAGE_NAME) ?: TrackedApps.INSTAGRAM
-        val limit = prefs.dailyLimit
-        val watched = prefs.todayCount()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = leaveToHome()
@@ -57,13 +60,24 @@ class BlockReelsOverlayActivity : ComponentActivity() {
         setContent {
             ReelerTheme(AppTheme.from(prefs.themeKey)) {
                 BlockScreen(
-                    title = stringResource(TrackedApps.lockedTitleRes(pkg)),
-                    limitTitle = stringResource(R.string.block_reels_nfc_limit_title, limit),
-                    body = stringResource(R.string.overlay_body, watched),
+                    pkg = pkg,
+                    count = prefs.todayCount(),
+                    baseline = prefs.estimatedDailyReels,
                     onDone = { leaveToHome() },
                 )
             }
         }
+    }
+
+    /** The activity is singleTask, so a second app's block arrives here. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readPackage(intent)
+    }
+
+    private fun readPackage(intent: Intent) {
+        pkg = intent.getStringExtra(EXTRA_PACKAGE_NAME) ?: TrackedApps.INSTAGRAM
     }
 
     private fun leaveToHome() {
@@ -81,57 +95,58 @@ class BlockReelsOverlayActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BlockScreen(
-    title: String,
-    limitTitle: String,
-    body: String,
-    onDone: () -> Unit,
-) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+private fun BlockScreen(pkg: String, count: Int, baseline: Int, onDone: () -> Unit) {
+    val keptMinutes = (baseline - count).coerceAtLeast(0) * ReelProjectionsPolicy.SECONDS_PER_REEL / 60
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ReelerTokens.body)
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 28.dp),
-            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.reeler_logo),
-                contentDescription = stringResource(R.string.app_name),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(172.dp)
-                    .clip(RoundedCornerShape(34.dp)),
+            Spacer(Modifier.height(80.dp))
+            ReelCounter(
+                value = count,
+                description = "$count reels watched today",
+                modifier = Modifier.settleIn(0),
+                height = if (count >= 100) 152.dp else 192.dp,
+                tilt = rememberDeviceTilt(),
             )
-
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(48.dp))
             Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                text = "That's today's ${BrandMarks.surface(pkg)}",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
-
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
-                text = limitTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = body,
+                text = if (keptMinutes > 0) {
+                    "You stopped at your limit and kept about " +
+                        "${ReelProjectionsPolicy.formatDurationMinutes(keptMinutes)} for yourself."
+                } else {
+                    "You reached the limit you set for yourself."
+                },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
-
             Spacer(Modifier.height(32.dp))
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-                Text(text = stringResource(R.string.overlay_done_cta))
-            }
+            PlatformBadge(pkg)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "Feeds reopen at midnight. ${TrackedApps.normalSectionName(pkg)} stay open.",
+                style = MaterialTheme.typography.labelMedium,
+                color = ReelerTokens.muted,
+                textAlign = TextAlign.Center,
+            )
         }
+        PrimaryButton("Done for today", onDone, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(24.dp))
     }
 }

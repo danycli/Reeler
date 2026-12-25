@@ -5,7 +5,7 @@
 
 <div align="center">
 
-<img src="assets/readme/reeler-logo.png" alt="Reeler" width="104" />
+<img src="assets/readme/reeler-logo.png" alt="Reeler" width="128" />
 
 <br/><br/>
 
@@ -39,7 +39,7 @@
 
 Reeler is a native Android app that **counts the short-form videos you scroll past** — Instagram Reels, Facebook Reels, YouTube Shorts, Snapchat Spotlight — and **stops the feed when you hit your daily allowance**.
 
-It is not a screen-time dashboard that tells you about yesterday. It sits on the gesture itself: one swipe forward is one reel, counted the moment it happens, with a floating counter over the video, a home-screen widget, and a blocking screen that offers five bonus reels or the exit.
+It is not a screen-time dashboard that tells you about yesterday. It watches the player itself: a reel counts once, after it has stayed on screen for a second, with a floating counter over the video, a home-screen widget, and a lock screen when the day's budget is spent.
 
 No account, no sign-in, no server. Every number lives on your phone.
 
@@ -49,11 +49,11 @@ No account, no sign-in, no server. Every number lives on your phone.
   <tr>
     <td width="33.3%" valign="top">
       <h4>🎯 Count What Matters</h4>
-      <p>Forward scrolls inside recognised Reels, Shorts and Spotlight feeds only. Other screens, stories and messages are ignored, and detection fails closed.</p>
+      <p>Reels you actually watched, wherever you opened them. Half-swipes, going back, looping and flicking past do not count. Home feeds, stories and messages are ignored.</p>
     </td>
     <td width="33.3%" valign="top">
-      <h4>🛑 Enforce Gently</h4>
-      <p>A strict daily limit with a blocking screen, a 15-minute break, and five bonus reels when you decide the day is not over yet.</p>
+      <h4>🛑 Hold The Line</h4>
+      <p>At the limit only the short-video feed closes. The limit cannot be raised, nor an app unguarded, until midnight.</p>
     </td>
     <td width="33.3%" valign="top">
       <h4>🔒 Stay Local</h4>
@@ -68,7 +68,7 @@ No account, no sign-in, no server. Every number lives on your phone.
 
 ## 📱 Inside The App
 
-A single design system across every surface: Space Grotesk for numbers and headings, Inter for everything you read, hairline dividers instead of boxes, and four themes — Purple, Emerald, Midnight and Sunset.
+A single design system across every surface: Space Grotesk for numbers and headings, Inter for everything you read, lit and shaded surfaces with real depth, and four finishes — Royal, Emerald, Midnight and Sunset.
 
 <br/>
 
@@ -135,9 +135,10 @@ A single design system across every surface: Space Grotesk for numbers and headi
 </p>
 
 - **Runtime**: single-module Android app, JDK 17 bytecode, Kotlin 2.2 with the Compose compiler plugin.
-- **System integrations**: `AccessibilityService` (counting and enforcement), `SYSTEM_ALERT_WINDOW` overlay (floating pill), `AppWidgetProvider` + `RemoteViews` (home-screen widget).
-- **Persistence**: `SharedPreferences` through a typed `Prefs` helper; day-keyed counts (`count_<epochDay>`), effective limit, theme, `tracked_since`.
+- **System integrations**: `AccessibilityService` (counting, enforcement and the floating counter), `AppWidgetProvider` + `RemoteViews` (home-screen widget).
+- **Persistence**: `SharedPreferences` through a typed `Prefs` helper; day-keyed counts (`count_<epochDay>`, per platform too), the limit each day had, theme, `tracked_since`.
 - **Design system**: bundled OFL typefaces (Space Grotesk, Inter), `ReelerTokens` for depth and rules, shared components in `ui/ReelerComponents.kt`.
+- **Logo**: drawn by [`assets/brand/make_logo.py`](assets/brand/make_logo.py), which writes the app vectors, the SVG and the PNGs from one set of coordinates.
 - **Assets**: platform glyphs from [Simple Icons](https://simpleicons.org) (CC0 1.0) as vector drawables; no PNG density buckets.
 
 <br/>
@@ -156,9 +157,8 @@ A single design system across every surface: Space Grotesk for numbers and headi
 
 1. Download `Reeler-1.2.0.apk` from the [latest release](https://github.com/danycli/Reeler/releases/latest) on your phone.
 2. Allow installs from your browser or file manager when Android asks.
-3. Open Reeler and enable the **accessibility service** — counting and blocking depend on it.
-4. Optionally grant **Display over other apps** for the floating counter. The home screen and widget work without it.
-5. Pick a daily limit (1–120), choose which apps to guard, and enable blocking.
+3. Open Reeler. It explains what the **accessibility service** reads; if you agree, switch it on. Counting and blocking depend on it.
+4. Pick a daily limit (1–120) and choose which apps to guard.
 
 > **Updates:** Reeler checks this repository's releases 20 seconds after launch and every six hours. When a newer version exists it shows the release notes, downloads the APK, verifies the published SHA-256 and that the file is signed with the same key as the installed app, then opens the system installer. Turn checks off in **Settings → App updates**.
 
@@ -169,7 +169,7 @@ A single design system across every surface: Space Grotesk for numbers and headi
 
   <br/>
 
-Reeler declares the **Accessibility service**, **overlay** and **internet** permissions, plus **install-packages** in the sideloaded build so its updater can install a newer APK (the Play build drops that one). Battery-optimisation status is read without any permission — no exemption is requested. It is signed by an independent developer instead of being distributed through Google Play, and Play Protect treats that combination as unverified and can stop the install with *“Unsafe app blocked”* or *“App scan recommended”*.
+Reeler declares the **Accessibility service** and **internet** permissions, plus **install-packages** in the sideloaded build so its updater can install a newer APK (the Play build drops that one). Battery-optimisation status is read without any permission — no exemption is requested. It is signed by an independent developer instead of being distributed through Google Play, and Play Protect treats that combination as unverified and can stop the install with *“Unsafe app blocked”* or *“App scan recommended”*.
 
 The APK is not the problem — it is v2-signed, zipaligned, contains no third-party SDKs, and uses the network only to read this repository's GitHub releases. Play Protect is making a trust decision about an unknown signing certificate. Pick whichever route your screen offers:
 
@@ -177,19 +177,13 @@ The APK is not the problem — it is v2-signed, zipaligned, contains no third-pa
 1. On the Play Protect dialog tap **More details** (some builds label it **Details** or **Learn more**).
 2. Tap **Install anyway**. The dialog then finishes the normal package install.
 
-**B — Pause scanning for the install**
-1. Play Store → profile picture → **Play Protect** → ⚙️ **Settings**.
-2. Turn off **Scan apps with Play Protect**.
-3. Install the APK.
-4. Turn scanning back on — Reeler keeps working either way.
-
-**C — Install over USB**
+**B — Install over USB**
 ```sh
 adb install -r Reeler-1.2.0.apk
 ```
 adb installs bypass Play Protect scanning entirely.
 
-**D — If the button is missing**
+**C — If the button is missing**
 Use the `adb install` route above. If the dialog says the app conflicts with an existing package, an older build with a different signature is still installed: `adb uninstall com.reeler.app` first (this clears local counts).
 
 > A Play Protect verdict follows the signing certificate, not the file, so it cannot be removed by re-building the APK. Two things clear it: distributing through Google Play (internal testing is enough), or filing Google's [Play Protect appeal](https://support.google.com/googleplay/android-developer/contact/protectappeals) for the release APK with its SHA-256 and a VirusTotal scan. Every APK built from this repository carries the same local certificate, so the warning can reappear on each new version until one of those is done.
@@ -227,7 +221,7 @@ Run everything from `Rebuilt/`. The project opens directly in Android Studio.
 ./gradlew assembleRelease --no-daemon
 
 # Play build for the store → app/build/outputs/bundle/play/app-play.aab
-# (same code, but no REQUEST_INSTALL_PACKAGES: updates open the release page)
+# (same code without the updater: no internet access, no install permission)
 ./gradlew bundlePlay --no-daemon
 ```
 
@@ -277,15 +271,15 @@ Without signing secrets the release task still runs, but produces an unsigned AP
 
 ## 🔒 Permissions, Data & Limits
 
-Reeler asks for **accessibility**, **overlay** and **internet**; the sideloaded APK also asks for **install packages**, solely so its own updater can install a newer version (the Play build omits it and opens the release page instead). Battery status is read-only: Reeler checks whether it is exempt from battery optimisation, which needs no permission, and when it is not it links to the system battery list rather than requesting the exemption. There is no account, no telemetry, and no third-party SDK: the network is used only to read this repository's public GitHub release and to download the APK you choose to install.
+Reeler asks for **accessibility** and **internet**; the sideloaded APK also asks for **install packages**, solely so its own updater can install a newer version (the Play build has neither this nor internet access; Google Play updates it). Battery status is read-only: Reeler checks whether it is exempt from battery optimisation, which needs no permission, and when it is not it links to the system battery list rather than requesting the exemption. The accessibility service does nothing until you agree in the app; [`PRIVACY.md`](PRIVACY.md) says exactly what it reads. There is no account, no telemetry, and no third-party SDK: the network is used only to read this repository's public GitHub release and to download the APK you choose to install.
 
 Honest constraints, because they matter:
 
-- Counting depends on accessibility labels (`Reels`, `Shorts`, `Spotlight`). English labels are matched; a third-party app changing its accessibility tree or a non-English device can break detection, and Reeler then counts nothing rather than guessing.
+- Counting depends on how each app builds its player. Instagram and YouTube are recognised by the player's id, Facebook and Snapchat by its shape, in any language. An app redesign can still break detection, and Reeler then counts nothing rather than guessing.
+- Tested on a phone with Instagram, YouTube and Facebook. Snapchat Spotlight uses the same shape rule but has not been tested against the real app yet.
 - Blocking works through accessibility events, so it is a strong deterrent rather than an unbreakable lock.
 - OEM battery managers can still kill the service; the exemption request reduces that but cannot prevent it.
 - Android app backup is enabled, so counts may travel with a device backup. Nothing is ever uploaded by Reeler itself.
-- The floating pill and widget reflect the current day only; there is no history screen yet.
 
 <br/>
 
@@ -298,17 +292,19 @@ Reeler/
 ├── Rebuilt/                  Android Gradle project (module :app)
 │   └── app/src/main/
 │       ├── java/com/reeler/app/
-│       │   ├── DashboardScreen.kt      budget dial, trend chart
+│       │   ├── TodayScreen.kt          today's counter and per-app split
+│       │   ├── InsightsScreen.kt       week chart, time reclaimed
 │       │   ├── SettingsScreen.kt       limits, themes, platforms
 │       │   ├── ui/                     design system components + type
 │       │   ├── core/domain/            counting, limits, statistics policies
-│       │   ├── services/               accessibility service
+│       │   ├── services/               player detection, accessibility service
 │       │   ├── feature_overlay/        floating counter
 │       │   ├── feature_widget/         home-screen widget
 │       │   └── feature_block/          blocking screen
 │       └── res/                        layouts, drawables, fonts
 ├── engineering/              spec, architecture, acceptance, task state
 ├── assets/readme/            logo, hero banner, dividers
+├── assets/brand/             logo source (make_logo.py), SVG, Play icon
 └── shots/                    current UI captures
 ```
 

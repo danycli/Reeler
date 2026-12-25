@@ -1,7 +1,10 @@
 package com.reeler.app
 
-import android.content.ComponentName
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -9,14 +12,28 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.reeler.app.core.data.PillDisplayMode
 import com.reeler.app.core.data.Prefs
+import com.reeler.app.core.domain.ConsentPolicy
 import com.reeler.app.core.domain.TrackedApps
 import com.reeler.app.core.domain.WeeklyGoalPolicy
 import com.reeler.app.core.domain.WeeklyStatistics
@@ -29,6 +46,7 @@ import com.reeler.app.feature_widget.CounterWidgetProvider
 import com.reeler.app.services.ReelsAccessibilityService
 import com.reeler.app.ui.theme.AppTheme
 import com.reeler.app.ui.theme.ReelerTheme
+import com.reeler.app.ui.theme.ReelerTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,7 +63,9 @@ data class HomeUiState(
     val batteryExempt: Boolean = false,
     val perApp: Map<String, Boolean> = emptyMap(),
     val theme: AppTheme = AppTheme.PURPLE,
-    val overlayAllowed: Boolean = false,
+    val pillEnabled: Boolean = true,
+    val installedApps: Set<String> = emptySet(),
+    val perAppCounts: Map<String, Int> = emptyMap(),
     val onboarded: Boolean = false,
     val estimatedDailyReels: Int = Prefs.DEFAULT_ESTIMATED_DAILY,
     val problems: Set<String> = emptySet(),
@@ -53,6 +73,8 @@ data class HomeUiState(
     val celebrationEnabled: Boolean = true,
     val weeklyStats: WeeklyStatistics = WeeklyStatistics(emptyList(), 0, 0),
     val appVersion: String = "",
+    /** False in the Play build, which only Google Play may update. */
+    val updatesHere: Boolean = true,
     val autoCheckUpdates: Boolean = true,
     val updateStatus: String? = null,
     val updateAvailableVersion: String? = null,
@@ -62,8 +84,17 @@ class MainActivity : ComponentActivity() {
 
     private var ui by mutableStateOf(HomeUiState())
     private var appTheme by mutableStateOf(AppTheme.PURPLE)
-    private var showSettings by mutableStateOf(false)
+    private var tab by mutableStateOf(HomeTab.TODAY)
     private var celebrate by mutableStateOf(false)
+    private var askConsent by mutableStateOf(false)
+
+    /** Midnight, a clock change or a reel counted in split screen all refresh the open screen. */
+    private val dayChange = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) = refresh()
+    }
+    private val countListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key?.startsWith("count_") == true) refresh()
+    }
 
     private val updates by lazy { UpdateService(this) }
     private val updateHandler = Handler(Looper.getMainLooper())
@@ -85,54 +116,25 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        tab = HomeTab.entries[savedInstanceState?.getInt(KEY_TAB) ?: 0]
+        val prefs = Prefs.get(this)
+        askConsent = savedInstanceState?.getBoolean(KEY_ASK_CONSENT)
+            ?: ConsentPolicy.mustAsk(prefs.accessibilityConsent, prefs.onboarded)
         refresh()
         setContent {
             ReelerTheme(appTheme) {
-                when {
-                    !ui.onboarded -> OnboardingScreen { result ->
-                        val prefs = Prefs.get(this)
-                        TrackedApps.all.forEach { pkg ->
-                            prefs.setAppEnabled(pkg, pkg in result.selectedApps)
-                        }
-                        prefs.estimatedDailyReels = result.estimatedDailyReels
-                        prefs.problems = result.problems
-                        prefs.setInitialLimit(result.strictDailyLimit)
-                        prefs.onboarded = true
-                        showSettings = false
-                        refresh()
+                Box(Modifier.fillMaxSize().background(ReelerTokens.body)) {
+                    when {
+                        !ui.onboarded -> OnboardingScreen(ui.installedApps) { finishOnboarding(it) }
+                        askConsent -> ConsentScreen(
+                            serviceAlreadyOn = ReelsAccessibilityService.isEnabled(this@MainActivity),
+                            onAgree = { answerConsent(true) },
+                            onRefuse = { answerConsent(false) },
+                        )
+                        else -> Home()
                     }
-                    showSettings -> SettingsScreen(
-                        state = ui,
-                        onBack = { showSettings = false },
-                        onSetLimit = { limit -> updateLimit(limit) },
-                        onPickTheme = { theme -> updateTheme(theme) },
-                        onSetPillMode = { mode -> updatePillMode(mode) },
-                        onToggleCelebration = { enabled -> updateCelebration(enabled) },
-                        onToggleApp = { pkg, enabled -> updateAppToggle(pkg, enabled) },
-                        onSetBaseline = { daily -> updateBaseline(daily) },
-                        onCheckForUpdates = { checkForUpdates(manual = true) },
-                        onToggleAutoCheck = { enabled -> updateAutoCheck(enabled) },
-                        onShowUpdate = { if (pendingUpdate != null) showUpdateDialog = true },
-                    )
-                    else -> DashboardScreen(
-                        state = ui,
-                        celebrate = celebrate,
-                        onOpenSettings = { showSettings = true },
-                        onOpenAccessibility = {
-                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                        },
-                        onAllowOverlay = {
-                            startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:$packageName"),
-                                )
-                            )
-                        },
-                        onRequestBatteryExemption = { requestBatteryExemption() },
-                        onDismissCelebration = { celebrate = false },
-                    )
                 }
 
                 pendingUpdate?.takeIf { showUpdateDialog }?.let { update ->
@@ -144,12 +146,99 @@ class MainActivity : ComponentActivity() {
                         onUpdate = { startUpdate(update) },
                         onLater = { dismissUpdate(update) },
                         onOpenReleaseNotes = { updates.openReleasePage(update.htmlUrl) },
-                        installInApp = updates.canSelfInstall(),
                     )
                 }
             }
         }
-        updateHandler.postDelayed(autoCheck, UpdateService.FIRST_CHECK_DELAY_MS)
+        if (updates.canSelfInstall()) updateHandler.postDelayed(autoCheck, UpdateService.FIRST_CHECK_DELAY_MS)
+    }
+
+    @Composable
+    private fun Home() {
+        BackHandler(enabled = tab != HomeTab.TODAY) { tab = HomeTab.TODAY }
+        Column(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            ) {
+                when (tab) {
+                    HomeTab.TODAY -> TodayScreen(
+                        state = ui,
+                        onTurnCountingOn = { turnCountingOn() },
+                        onRequestBatteryExemption = { requestBatteryExemption() },
+                    )
+                    HomeTab.INSIGHTS -> InsightsScreen(ui)
+                    HomeTab.SETTINGS -> SettingsScreen(
+                        state = ui,
+                        onSetLimit = { limit -> updateLimit(limit) },
+                        onPickTheme = { theme -> updateTheme(theme) },
+                        onTogglePill = { enabled -> updatePillEnabled(enabled) },
+                        onSetPillMode = { mode -> updatePillMode(mode) },
+                        onToggleCelebration = { enabled -> updateCelebration(enabled) },
+                        onToggleApp = { pkg, enabled -> updateAppToggle(pkg, enabled) },
+                        onSetBaseline = { daily -> updateBaseline(daily) },
+                        onCheckForUpdates = { checkForUpdates(manual = true) },
+                        onToggleAutoCheck = { enabled -> updateAutoCheck(enabled) },
+                        onShowUpdate = { if (pendingUpdate != null) showUpdateDialog = true },
+                        onOpenPrivacy = { updates.openReleasePage(PRIVACY_URL) },
+                    )
+                }
+            }
+            HomeBar(tab) { tab = it }
+        }
+        if (celebrate) StreakCelebration { celebrate = false }
+    }
+
+    /** Android's setting is only ever opened by someone who has agreed. */
+    private fun turnCountingOn() {
+        if (Prefs.get(this).accessibilityConsent == true) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } else {
+            askConsent = true
+        }
+    }
+
+    private fun answerConsent(agreed: Boolean) {
+        Prefs.get(this).accessibilityConsent = agreed
+        askConsent = false
+        CounterWidgetProvider.refresh(this)
+        refresh()
+        if (agreed && !ReelsAccessibilityService.isEnabled(this)) turnCountingOn()
+    }
+
+    private fun finishOnboarding(result: OnboardingResult) {
+        val prefs = Prefs.get(this)
+        TrackedApps.all.forEach { pkg -> prefs.setAppEnabled(pkg, pkg in result.selectedApps) }
+        prefs.estimatedDailyReels = result.estimatedDailyReels
+        prefs.problems = result.problems
+        prefs.setInitialLimit(result.strictDailyLimit)
+        prefs.onboarded = true
+        tab = HomeTab.TODAY
+        // Not agreed until they say so, even if they leave without answering.
+        if (prefs.accessibilityConsent != true) {
+            prefs.accessibilityConsent = false
+            askConsent = true
+        }
+        refresh()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Prefs.get(this).addListener(countListener)
+        ReelsAccessibilityService.onConnectionChanged = { refresh() }
+        registerReceiver(dayChange, IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        })
+    }
+
+    override fun onStop() {
+        unregisterReceiver(dayChange)
+        Prefs.get(this).removeListener(countListener)
+        ReelsAccessibilityService.onConnectionChanged = null
+        super.onStop()
     }
 
     override fun onResume() {
@@ -157,6 +246,12 @@ class MainActivity : ComponentActivity() {
         refresh()
         // The accessibility service binds a moment after it is enabled in system settings.
         window.decorView.postDelayed({ refresh() }, SERVICE_BIND_GRACE_MS)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_TAB, tab.ordinal)
+        outState.putBoolean(KEY_ASK_CONSENT, askConsent)
     }
 
     override fun onDestroy() {
@@ -204,12 +299,6 @@ class MainActivity : ComponentActivity() {
 
     private fun startUpdate(update: UpdateInfo) {
         if (updateStep == UpdateStep.DOWNLOADING || updateStep == UpdateStep.INSTALLING) return
-        // Play builds are not allowed to install APKs, so they hand the user to the release page.
-        if (!updates.canSelfInstall()) {
-            updateMessage = "Updates for this build come from Google Play. Opening the release page…"
-            updates.openReleasePage(update.htmlUrl)
-            return
-        }
         if (!updates.isInstallPermissionGranted()) {
             updateStep = UpdateStep.FAILED
             updateMessage = "Allow Reeler to install unknown apps, then tap Update now again."
@@ -315,6 +404,11 @@ class MainActivity : ComponentActivity() {
         refresh()
     }
 
+    private fun updatePillEnabled(enabled: Boolean) {
+        Prefs.get(this).pillEnabled = enabled
+        refresh()
+    }
+
     private fun updatePillMode(mode: PillDisplayMode) {
         Prefs.get(this).pillDisplayMode = mode
         refresh()
@@ -326,10 +420,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateAppToggle(pkg: String, enabled: Boolean) {
-        val prefs = Prefs.get(this)
-        // Keep at least one guarded platform active.
-        if (!enabled && prefs.isAppEnabled(pkg) && prefs.enabledAppCount() <= 1) return
-        prefs.setAppEnabled(pkg, enabled)
+        Prefs.get(this).setAppEnabledStrict(pkg, enabled)
         refresh()
     }
 
@@ -342,7 +433,9 @@ class MainActivity : ComponentActivity() {
         val prefs = Prefs.get(this)
         val history = prefs.history(7)
         val limit = prefs.dailyLimit
-        val stats = WeeklyStatisticsPolicy.summarize(history, limit, prefs.trackedSince())
+        val stats = WeeklyStatisticsPolicy.summarize(history, limit, prefs.trackedSince()) {
+            prefs.limitFor(it.toEpochDay())
+        }
         val average = if (stats.days.isNotEmpty()) stats.total.toDouble() / stats.days.size else 0.0
         ui = HomeUiState(
             count = prefs.todayCount(),
@@ -352,11 +445,13 @@ class MainActivity : ComponentActivity() {
             daysUnderLimit = stats.daysUnderLimit,
             averagePerDay = average,
             locked = prefs.isLocked(),
-            countingOn = isAccessibilityServiceEnabled() && ReelsAccessibilityService.isConnected,
+            countingOn = ReelsAccessibilityService.isEnabled(this) && ReelsAccessibilityService.isConnected && prefs.mayWatch(),
             batteryExempt = isBatteryExempt(),
             perApp = TrackedApps.all.associateWith { prefs.isAppEnabled(it) },
             theme = AppTheme.from(prefs.themeKey),
-            overlayAllowed = Settings.canDrawOverlays(this),
+            pillEnabled = prefs.pillEnabled,
+            installedApps = installedApps(),
+            perAppCounts = TrackedApps.all.associateWith { prefs.todayCountFor(it) },
             onboarded = prefs.onboarded,
             estimatedDailyReels = prefs.estimatedDailyReels,
             problems = prefs.problems,
@@ -364,6 +459,7 @@ class MainActivity : ComponentActivity() {
             celebrationEnabled = prefs.celebrationEnabled,
             weeklyStats = stats,
             appVersion = updates.currentVersion(),
+            updatesHere = updates.canSelfInstall(),
             autoCheckUpdates = prefs.autoCheckUpdates,
             updateStatus = updateStatus,
             updateAvailableVersion = pendingUpdate?.version,
@@ -383,17 +479,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        val expected = ComponentName(this, ReelsAccessibilityService::class.java)
-            .flattenToString()
-        val enabled = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ).orEmpty()
-        return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
-    }
+    private fun installedApps(): Set<String> = TrackedApps.all.filter { app ->
+        TrackedApps.packagesFor(app).any { pkg ->
+            runCatching { packageManager.getPackageInfo(pkg, 0) }.isSuccess
+        }
+    }.toSet()
 
     private companion object {
         const val SERVICE_BIND_GRACE_MS = 800L
+        const val KEY_TAB = "tab"
+        const val PRIVACY_URL = "https://github.com/danycli/Reeler/blob/main/PRIVACY.md"
+        const val KEY_ASK_CONSENT = "ask_consent"
     }
 }

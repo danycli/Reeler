@@ -42,7 +42,7 @@ class UpdateService(private val context: Context) {
         }.getOrDefault("0.0.0")
     }
 
-    /** False in the Play build, where updates are delivered by the store instead of in-app. */
+    /** False in the Play build: the store updates it, and it never checks or downloads anything. */
     fun canSelfInstall(): Boolean = context.resources.getBoolean(R.bool.self_update_install)
 
     fun isInstallPermissionGranted(): Boolean =

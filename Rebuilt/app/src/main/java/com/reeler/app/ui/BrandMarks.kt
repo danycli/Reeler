@@ -42,4 +42,8 @@ object BrandMarks {
         TrackedApps.SNAPCHAT -> Color(0xFFFFE420)
         else -> Color(0xFFB69CFF)
     }
+
+    /** Glyph colour on a solid brand badge; Snapchat's yellow needs a dark ghost. */
+    fun onColor(pkg: String): Color =
+        if (pkg == TrackedApps.SNAPCHAT) Color(0xFF1A1A1A) else Color.White
 }

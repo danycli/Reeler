@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +28,8 @@ import com.reeler.app.core.update.UpdateInfo
 import com.reeler.app.core.update.UpdateStep
 import com.reeler.app.ui.Hairline
 import com.reeler.app.ui.PrimaryButton
-import com.reeler.app.ui.ReelerCard
-import com.reeler.app.ui.theme.ReelerTextStyles
+import com.reeler.app.ui.Slab
+import com.reeler.app.ui.TextAction
 import com.reeler.app.ui.theme.ReelerTokens
 
 /**
@@ -46,33 +45,26 @@ fun UpdateDialog(
     onUpdate: () -> Unit,
     onLater: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
-    installInApp: Boolean = true,
 ) {
     val busy = step == UpdateStep.DOWNLOADING || step == UpdateStep.INSTALLING
     Dialog(
         onDismissRequest = { if (!busy) onLater() },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = !busy),
     ) {
-        Box(modifier = Modifier.padding(horizontal = 22.dp)) {
-            ReelerCard(contentPadding = 22.dp) {
+        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+            Slab {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 ) {
                     Text(
-                        text = "UPDATE AVAILABLE",
-                        style = ReelerTextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
                         text = "Reeler ${update.version}",
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "A new version of Reeler is ready to install.",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = ReelerTokens.muted,
                     )
 
@@ -81,9 +73,9 @@ fun UpdateDialog(
                     Spacer(Modifier.height(14.dp))
 
                     Text(
-                        text = "WHAT'S NEW",
-                        style = ReelerTextStyles.eyebrow,
-                        color = ReelerTokens.muted,
+                        text = "What's new",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(10.dp))
                     update.summary.forEach { line ->
@@ -101,7 +93,7 @@ fun UpdateDialog(
                             Spacer(Modifier.size(9.dp))
                             Text(
                                 text = line,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -113,7 +105,7 @@ fun UpdateDialog(
                             progress = { if (step == UpdateStep.INSTALLING) 1f else percent / 100f },
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = ReelerTokens.subtleFill,
+                            trackColor = ReelerTokens.recess,
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -121,7 +113,7 @@ fun UpdateDialog(
                     statusMessage?.let { message ->
                         Text(
                             text = message,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = if (step == UpdateStep.FAILED) {
                                 MaterialTheme.colorScheme.error
                             } else {
@@ -134,7 +126,6 @@ fun UpdateDialog(
                     Spacer(Modifier.height(16.dp))
                     PrimaryButton(
                         text = when {
-                            !installInApp -> "Open release page"
                             step == UpdateStep.DOWNLOADING -> "Downloading…"
                             step == UpdateStep.INSTALLING -> "Installing…"
                             else -> "Update now"
@@ -148,21 +139,9 @@ fun UpdateDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        TextButton(onClick = onOpenReleaseNotes, enabled = !busy) {
-                            Text(
-                                text = "Release notes",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = ReelerTokens.muted,
-                            )
-                        }
+                        TextAction("Release notes", onOpenReleaseNotes, enabled = !busy)
                         Spacer(Modifier.size(4.dp))
-                        TextButton(onClick = onLater, enabled = !busy) {
-                            Text(
-                                text = "Later",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = ReelerTokens.muted,
-                            )
-                        }
+                        TextAction("Later", onLater, enabled = !busy)
                     }
                 }
             }
