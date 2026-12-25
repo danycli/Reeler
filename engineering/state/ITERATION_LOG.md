@@ -315,5 +315,6 @@ Append a dated entry after every iteration, including initialization, implementa
 - **Logo:** redrawn from scratch as vectors (`assets/brand/make_logo.py`); the raster launcher icons and logo tiles it replaced were removed. The original `Reeler_logo.jpg` is kept.
 - **Play:** consent screen before the accessibility setting, enforced in the service; updater, internet access and install permission removed from the Play build; privacy policy, listing and images written. 74 tests, 0 failures.
 - **Version:** 1.3.0 (versionCode 4), committed and pushed at the user's request; signed Play bundle built.
-- **Open:** the Play upload, and a GitHub release for 1.3.0.
+- **Open:** the Play upload.
 - **Second phone round:** Play build, widget, four finishes and day change checked. Found and fixed: the widget was cut off at its minimum size.
+- **GitHub release v1.3.0:** `Reeler-1.3.0.apk`, 18,697,554 bytes, SHA-256 `5a7847e8…ab95`, same certificate as 1.2.0. With 1.2.0-style data on the phone, the limit, finish and seven days of history carried over, counting continued from the old total, and consent was asked once.

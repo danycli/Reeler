@@ -13,9 +13,9 @@
 
 <br/><br/>
 
-<a href="https://github.com/danycli/Reeler/releases/latest"><img src="https://img.shields.io/badge/Download-APK_18.5_MB-7c3aed?style=flat-square&logo=android&logoColor=white" alt="Download APK" /></a>
+<a href="https://github.com/danycli/Reeler/releases/latest"><img src="https://img.shields.io/badge/Download-APK_17.8_MB-7c3aed?style=flat-square&logo=android&logoColor=white" alt="Download APK" /></a>
 &nbsp;
-<img src="https://img.shields.io/badge/Version-1.2.0-1e293b?style=flat-square&logo=git&logoColor=a78bfa" alt="Version 1.2.0" />
+<img src="https://img.shields.io/badge/Version-1.3.0-1e293b?style=flat-square&logo=git&logoColor=a78bfa" alt="Version 1.3.0" />
 &nbsp;
 <img src="https://img.shields.io/badge/Platform-Android_10+-3ddc84?style=flat-square&logo=android&logoColor=black" alt="Android 10+" />
 &nbsp;
@@ -161,45 +161,38 @@ No account, no sign-in, no server. Every number lives on your phone.
 <br/>
 
 <a href="https://github.com/danycli/Reeler/releases/latest">
-  <img src="https://img.shields.io/badge/Download_Reeler_1.2.0-APK-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="Download Reeler 1.2.0" />
+  <img src="https://img.shields.io/badge/Download_Reeler_1.3.0-APK-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="Download Reeler 1.3.0" />
 </a>
 
 <br/><br/>
 
-> **The download is still 1.2.0.** This page describes 1.3.0, which is in this repository but not released here yet. Version 1.2.0 has the earlier design and counting, and also asks for **Display over other apps** for its floating counter.
-
-1. Download `Reeler-1.2.0.apk` from the [latest release](https://github.com/danycli/Reeler/releases/latest) on your phone.
+1. Download `Reeler-1.3.0.apk` from the [latest release](https://github.com/danycli/Reeler/releases/latest) on your phone.
 2. Allow installs from your browser or file manager when Android asks.
 3. Open Reeler. It explains what the **accessibility service** reads; if you agree, switch it on. Counting and blocking depend on it.
+   On Android 13 or newer the switch can be greyed out for apps installed outside a store. Open Reeler in Android's app settings, tap ⋮, choose **Allow restricted settings**, then try again.
 4. Pick a daily limit (1–120) and choose which apps to guard.
 
-> **Updates:** Reeler checks this repository's releases 20 seconds after launch and every six hours. When a newer version exists it shows the release notes, downloads the APK, verifies the published SHA-256 and that the file is signed with the same key as the installed app, then opens the system installer. Turn checks off in **Settings → App updates**.
+> **Updates:** Reeler checks this repository's releases 20 seconds after launch and every six hours. When a newer version exists it shows the release notes, downloads the APK, verifies the published SHA-256 and that the file is signed with the same key as the installed app, then opens the system installer. Turn checks off in **Settings → Updates**.
 
-> **Signature note:** this build uses a new release key. If Android reports a signature mismatch over an older install, uninstall the old build first — that clears its local counts.
+> **Updating from 1.2.0:** your limit, settings and history carry over. Reeler asks once for your agreement to use the accessibility service. If Android reports a signature mismatch, the installed copy came from somewhere else, such as Google Play: uninstall it first, which clears its counts.
 
 <details>
   <summary><b>🛡️ If Play Protect blocks the install</b></summary>
 
   <br/>
 
-Reeler declares the **Accessibility service** and **internet** permissions, plus **install-packages** in the sideloaded build so its updater can install a newer APK (the Play build drops that one). Battery-optimisation status is read without any permission — no exemption is requested. It is signed by an independent developer instead of being distributed through Google Play, and Play Protect treats that combination as unverified and can stop the install with *“Unsafe app blocked”* or *“App scan recommended”*.
+Play Protect [automatically blocks](https://developers.google.com/android/play-protect/warning-dev-guidance) apps that use an accessibility service when they are installed from a browser, a chat app or a file manager. Reeler needs that service to count reels, so no build of it can avoid the block. The APK is signed, contains no third-party SDKs, and uses the network only to read this repository's GitHub releases.
 
-The APK is not the problem — it is v2-signed, zipaligned, contains no third-party SDKs, and uses the network only to read this repository's GitHub releases. Play Protect is making a trust decision about an unknown signing certificate. Pick whichever route your screen offers:
+Do not turn Play Protect off for this. Use whichever route your phone offers:
 
-**A — Allow it once**
-1. On the Play Protect dialog tap **More details** (some builds label it **Details** or **Learn more**).
-2. Tap **Install anyway**. The dialog then finishes the normal package install.
+**A — Allow it once**, where the dialog offers it: tap **More details** (or **Details**), then **Install anyway**.
 
 **B — Install over USB**
 ```sh
-adb install -r Reeler-1.2.0.apk
+adb install -r Reeler-1.3.0.apk
 ```
-adb installs bypass Play Protect scanning entirely.
 
-**C — If the button is missing**
-Use the `adb install` route above. If the dialog says the app conflicts with an existing package, an older build with a different signature is still installed: `adb uninstall com.reeler.app` first (this clears local counts).
-
-> A Play Protect verdict follows the signing certificate, not the file, so it cannot be removed by re-building the APK. Two things clear it: distributing through Google Play (internal testing is enough), or filing Google's [Play Protect appeal](https://support.google.com/googleplay/android-developer/contact/protectappeals) for the release APK with its SHA-256 and a VirusTotal scan. Every APK built from this repository carries the same local certificate, so the warning can reappear on each new version until one of those is done.
+If the dialog says the app conflicts with an existing package, a copy with a different signature is installed: uninstall it first, which clears its counts.
 
 </details>
 
@@ -209,11 +202,11 @@ Use the `adb install` route above. If the dialog says the app conflicts with an 
   <br/>
 
   ```
-  File      Reeler-1.2.0.apk
-  Size      19,484,090 bytes (18.6 MB)
-  SHA-256   a51c95a802a0163f21e00c4ea85d870df80f10616560f62f233363b928d222fa
+  File      Reeler-1.3.0.apk
+  Size      18,697,554 bytes (17.8 MB)
+  SHA-256   5a7847e847e3380a8d1b85d97a48c795a6983558d3801d236b3d617df330ab95
   Signer    CN=Reeler, O=Reeler, C=IN
-  Package   com.reeler.app  •  versionCode 3  •  versionName 1.2.0
+  Package   com.reeler.app  •  versionCode 4  •  versionName 1.3.0
   ```
 
 </details>
