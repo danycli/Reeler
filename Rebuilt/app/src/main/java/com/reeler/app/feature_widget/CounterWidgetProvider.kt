@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.reeler.app.MainActivity
 import com.reeler.app.R
@@ -21,23 +23,33 @@ class CounterWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        val views = buildViews(context)
-        appWidgetIds.forEach { appWidgetManager.updateAppWidget(it, views) }
+        appWidgetIds.forEach { update(context, appWidgetManager, it) }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) = update(context, appWidgetManager, appWidgetId)
+
     companion object {
+        private const val TALL_DP = 140
 
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(
                 ComponentName(context, CounterWidgetProvider::class.java)
             )
-            if (ids.isEmpty()) return
-            val views = buildViews(context)
-            ids.forEach { manager.updateAppWidget(it, views) }
+            ids.forEach { update(context, manager, it) }
         }
 
-        private fun buildViews(context: Context): RemoteViews {
+        private fun update(context: Context, manager: AppWidgetManager, id: Int) {
+            val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            manager.updateAppWidget(id, buildViews(context, tall = height >= TALL_DP))
+        }
+
+        private fun buildViews(context: Context, tall: Boolean): RemoteViews {
             val prefs = Prefs.get(context)
             val theme = AppTheme.from(prefs.themeKey)
             val limit = prefs.dailyLimit.coerceAtLeast(1)
@@ -50,6 +62,7 @@ class CounterWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_root, "setBackgroundResource", backgroundFor(theme))
 
             views.setTextViewText(R.id.widget_count, count.toString())
+            views.setTextViewTextSize(R.id.widget_count, TypedValue.COMPLEX_UNIT_SP, if (tall) 48f else 32f)
             views.setTextColor(R.id.widget_count, if (locked) AppTheme.ALERT else theme.ink)
 
             views.setTextViewText(
@@ -57,8 +70,6 @@ class CounterWidgetProvider : AppWidgetProvider() {
                 context.getString(R.string.widget_remaining_value, limit),
             )
             views.setTextColor(R.id.widget_remaining, theme.muted)
-
-            views.setTextColor(R.id.widget_title, theme.muted)
 
             val status = when {
                 countingOff -> context.getString(R.string.widget_status_counting_off)

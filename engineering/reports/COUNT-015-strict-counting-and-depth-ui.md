@@ -46,4 +46,11 @@ Sequences of forward, back and quick-flick swipes; the feed position in the log 
 
 Found and fixed on the phone: a black strip above the lock screen (fullscreen flag), and the lock screen sharing Reeler's task, so opening Reeler showed the lock instead of the app.
 
-**Not verified:** Snapchat (not installed), Morphe YouTube, reels opened from a message or profile, the widget, the midnight rollover, the other three finishes.
+### Second round (same phone and day)
+
+- **Play build 1.3.0**, installed under a test name so the real Reeler was not replaced: setup, consent, the jump to Android's setting and counting all worked. No internet permission, About instead of Updates, no crashes.
+- **Widget:** the content was cut off at the declared minimum height, and the progress bar was missing even at 150 dp. The layout was rebuilt to fit 110 dp less launcher padding, with a larger count when the widget is at least 140 dp tall. Rendered at three sizes in all four finishes, locked state included.
+- **Finishes:** Today in all four, Insights and the locked state in Sunset.
+- **Day change:** with yesterday's limit used up, today started at 0, Reels opened and counted, and yesterday stayed 26 in Insights. The service's date-change receiver is registered. Tested with dated data; the clock was not changed and a real midnight was not observed.
+
+**Not verified:** Snapchat (not installed), Morphe YouTube, reels opened from a message or profile, a real midnight, the widget on an actual home screen.

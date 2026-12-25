@@ -316,3 +316,4 @@ Append a dated entry after every iteration, including initialization, implementa
 - **Play:** consent screen before the accessibility setting, enforced in the service; updater, internet access and install permission removed from the Play build; privacy policy, listing and images written. 74 tests, 0 failures.
 - **Version:** 1.3.0 (versionCode 4), committed and pushed at the user's request; signed Play bundle built.
 - **Open:** the Play upload, and a GitHub release for 1.3.0.
+- **Second phone round:** Play build, widget, four finishes and day change checked. Found and fixed: the widget was cut off at its minimum size.
