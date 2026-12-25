@@ -37,7 +37,7 @@
 
 ## ⚡ What Reeler Is
 
-Reeler is a native Android app that **counts the short-form videos you scroll past** — Instagram Reels, Facebook Reels, YouTube Shorts, Snapchat Spotlight — and **stops the feed when you hit your daily allowance**.
+Reeler is a native Android app that **counts the short-form videos you watch** — Instagram Reels, Facebook Reels, YouTube Shorts, Snapchat Spotlight — and **stops the feed when you hit your daily allowance**.
 
 It is not a screen-time dashboard that tells you about yesterday. It watches the player itself: a reel counts once, after it has stayed on screen for a second, with a floating counter over the video, a home-screen widget, and a lock screen when the day's budget is spent.
 
@@ -68,56 +68,67 @@ No account, no sign-in, no server. Every number lives on your phone.
 
 ## 📱 Inside The App
 
-A single design system across every surface: Space Grotesk for numbers and headings, Inter for everything you read, lit and shaded surfaces with real depth, and four finishes — Royal, Emerald, Midnight and Sunset.
-
-<br/>
-
 <table>
   <tr>
-    <td width="50%" valign="top" align="center">
-      <img src="shots/ui-final-dashboard.png" alt="Dashboard with budget dial and trend chart" width="100%" />
+    <td width="25%" valign="top" align="center">
+      <img src="assets/play/screenshot-1.png" alt="Today: 14 reels counted, 12 left, split by app" width="100%" />
       <br/>
-      <b>Dashboard</b>
+      <b>Today</b>
       <br/>
-      <sub>A ticked budget dial for today, one Daily / Weekly trend chart, and time reclaimed from the reels you did not watch.</sub>
+      <sub>A film-reel counter, what is left, and which app it went to.</sub>
     </td>
-    <td width="50%" valign="top" align="center">
-      <img src="shots/ui-final-settings.png" alt="Settings with grouped sections" width="100%" />
+    <td width="25%" valign="top" align="center">
+      <img src="assets/play/screenshot-2.png" alt="Lock screen at the daily limit of 26 reels" width="100%" />
+      <br/>
+      <b>At The Limit</b>
+      <br/>
+      <sub>Only the feed closes. Messages and search stay open.</sub>
+    </td>
+    <td width="25%" valign="top" align="center">
+      <img src="assets/play/screenshot-3.png" alt="Insights: seven days as a 3D bar chart against the limit" width="100%" />
+      <br/>
+      <b>Insights</b>
+      <br/>
+      <sub>Your week against the limit each day had, and the time you got back.</sub>
+    </td>
+    <td width="25%" valign="top" align="center">
+      <img src="assets/play/screenshot-4.png" alt="Settings: daily limit slider and guarded apps" width="100%" />
       <br/>
       <b>Settings</b>
       <br/>
-      <sub>Grouped sections, a custom limit slider, theme tiles, a live pill preview, and save buttons that appear only when something changed.</sub>
+      <sub>Your limit, the apps to guard, the floating counter and the finish.</sub>
     </td>
   </tr>
 </table>
 
 <br/>
 
+<img src="assets/readme/finishes.png" alt="The counter in four finishes: Royal, Emerald, Midnight and Sunset" width="100%" />
+
+<div align="center"><b>Four Finishes</b><br/><sub>Royal, Emerald, Midnight and Sunset, across the app, the widget and the floating counter.</sub></div>
+
+<br/>
+
 <table>
   <tr>
-    <td width="33.3%" valign="top" align="center">
-      <img src="shots/ui-final-brands.png" alt="Guarded platforms with real app logos" width="100%" />
-      <br/>
-      <b>Guarded Platforms</b>
-      <br/>
-      <sub>Real Instagram, Facebook, YouTube and Snapchat marks on brand-tinted tiles.</sub>
-    </td>
-    <td width="33.3%" valign="top" align="center">
-      <img src="shots/ui-final-pill.jpg" alt="Floating counter over a reel" width="100%" />
-      <br/>
-      <b>Floating Counter</b>
-      <br/>
-      <sub>A progress ring and the remaining count, shown only while a recognised feed is open.</sub>
-    </td>
-    <td width="33.3%" valign="top" align="center">
-      <img src="shots/ui-final-widget.jpg" alt="Home-screen widget" width="100%" />
+    <td width="50%" valign="top" align="center">
+      <img src="assets/readme/widget.png" alt="Home-screen widget in four finishes, one showing Limit reached" width="100%" />
       <br/>
       <b>Home-Screen Widget</b>
       <br/>
-      <sub>Remaining count, limit and a status line, themed to match the app.</sub>
+      <sub>Today's count, what is left and a progress bar. It starts again at midnight.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="assets/readme/counter.png" alt="Floating counter showing 2 of 26" width="100%" />
+      <br/>
+      <b>Floating Counter</b>
+      <br/>
+      <sub>Sits over the feed while a reel is open, and nowhere else. You can switch it off.</sub>
     </td>
   </tr>
 </table>
+
+<sub>Screenshots show sample numbers.</sub>
 
 <br/>
 
@@ -154,6 +165,8 @@ A single design system across every surface: Space Grotesk for numbers and headi
 </a>
 
 <br/><br/>
+
+> **The download is still 1.2.0.** This page describes 1.3.0, which is in this repository but not released here yet. Version 1.2.0 has the earlier design and counting, and also asks for **Display over other apps** for its floating counter.
 
 1. Download `Reeler-1.2.0.apk` from the [latest release](https://github.com/danycli/Reeler/releases/latest) on your phone.
 2. Allow installs from your browser or file manager when Android asks.
@@ -305,7 +318,8 @@ Reeler/
 ├── engineering/              spec, architecture, acceptance, task state
 ├── assets/readme/            logo, hero banner, dividers
 ├── assets/brand/             logo source (make_logo.py), SVG, Play icon
-└── shots/                    current UI captures
+├── assets/play/              store images and the script that frames them
+└── shots/                    captures of the design before 1.3.0
 ```
 
 <br/>
