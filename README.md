@@ -5,62 +5,48 @@
 
 <div align="center">
 
-<img src="assets/readme/reeler-logo.png" alt="Reeler" width="128" />
+<img src="assets/readme/reeler-logo.png" alt="Reeler logo" width="112" />
 
-<br/><br/>
+# Reeler
 
-<img src="assets/readme/hero-banner.svg" alt="Reeler — count the reels you watch, keep the hours you meant to" width="100%" />
+### How many reels did you watch today?
 
-<br/><br/>
+**Reeler counts every Reel, Short and Spotlight you watch on Android, then closes the feed at your daily limit.**<br/>
+Only the feed. Your DMs stay open.
 
-<a href="https://github.com/danycli/Reeler/releases/latest"><img src="https://img.shields.io/badge/Download-APK_17.8_MB-7c3aed?style=flat-square&logo=android&logoColor=white" alt="Download APK" /></a>
-&nbsp;
-<img src="https://img.shields.io/badge/Version-1.3.0-1e293b?style=flat-square&logo=git&logoColor=a78bfa" alt="Version 1.3.0" />
-&nbsp;
-<img src="https://img.shields.io/badge/Platform-Android_10+-3ddc84?style=flat-square&logo=android&logoColor=black" alt="Android 10+" />
-&nbsp;
-<img src="https://img.shields.io/badge/Language-Kotlin-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
-&nbsp;
-<img src="https://img.shields.io/badge/UI-Jetpack_Compose-4285f4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
-&nbsp;
-<img src="https://img.shields.io/badge/Data-Local_Only-10b981?style=flat-square&logo=sqlite&logoColor=white" alt="Local only" />
+<a href="https://github.com/danycli/Reeler/releases/latest"><img src="https://img.shields.io/badge/Download_for_Android-APK-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" /></a>
 
-<br/><br/>
+<a href="https://github.com/danycli/Reeler/actions/workflows/build.yml"><img src="https://github.com/danycli/Reeler/actions/workflows/build.yml/badge.svg" alt="Build status" /></a>
+<img src="https://img.shields.io/github/v/release/danycli/Reeler?style=flat-square&label=Version&color=7c3aed" alt="Latest version" />
+<img src="https://img.shields.io/badge/Android-10+-3ddc84?style=flat-square&logo=android&logoColor=black" alt="Android 10 or newer" />
+<img src="https://img.shields.io/badge/Tracking-none-10b981?style=flat-square" alt="No tracking" />
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-1e293b?style=flat-square" alt="GPL-3.0 license" /></a>
 
-<em>"A limit you can see beats a limit you meant to keep."</em>
+<img src="docs/img/demo.gif" alt="Illustration: the counter goes from 23 to 26 as reels are swiped, then the feed closes at the limit of 26" width="800" />
 
-<br/><br/>
+[Install](#-install) · [Screenshots](#-inside-the-app) · [FAQ](#-faq) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
 <img src="assets/readme/divider.svg" width="100%" />
 
-## ⚡ What Reeler Is
+## ⚡ Why Reeler
 
-Reeler is a native Android app that **counts the short-form videos you watch** — Instagram Reels, Facebook Reels, YouTube Shorts, Snapchat Spotlight — and **stops the feed when you hit your daily allowance**.
+"2 hours on Instagram" is easy to shrug off. "94 reels" is not.
 
-It is not a screen-time dashboard that tells you about yesterday. It watches the player itself: a reel counts once, after it has stayed on screen for a second, with a floating counter over the video, a home-screen widget, and a lock screen when the day's budget is spent.
+| | Ordinary app timer | Reeler |
+| --- | --- | --- |
+| **Measures** | Minutes in the whole app | Each reel you actually watched |
+| **At the limit** | Closes the whole app, DMs included | Closes only the short-video feed |
+| **Changing your mind** | Raise the limit any time | Once you hit it, it cannot be raised until midnight |
+| **While you scroll** | Little or nothing until time runs out | A live counter over the video |
 
-No account, no sign-in, no server. Every number lives on your phone.
+- 🎯 **Honest counting.** A reel counts once, after a second on screen. Half-swipes, replays, going back and flicking past do not count. Home feeds, stories and messages are ignored.
+- 📊 **Your week at a glance.** See each day against its limit, which app the reels went to, and the time you got back.
+- 🧩 **A home-screen widget**, and four colour finishes across the app.
+- 🔒 **Private by design.** No account, no ads, no analytics, no third-party SDKs. Your counts are stored on your phone.
 
-<br/>
-
-<table>
-  <tr>
-    <td width="33.3%" valign="top">
-      <h4>🎯 Count What Matters</h4>
-      <p>Reels you actually watched, wherever you opened them. Half-swipes, going back, looping and flicking past do not count. Home feeds, stories and messages are ignored.</p>
-    </td>
-    <td width="33.3%" valign="top">
-      <h4>🛑 Hold The Line</h4>
-      <p>At the limit only the short-video feed closes. The limit cannot be raised, nor an app unguarded, until midnight.</p>
-    </td>
-    <td width="33.3%" valign="top">
-      <h4>🔒 Stay Local</h4>
-      <p>Settings and day-keyed counts are stored in <code>SharedPreferences</code>. Nothing leaves the device, no analytics, no third-party SDKs.</p>
-    </td>
-  </tr>
-</table>
+> ⭐ **If Reeler saves you an evening, [star the repo](https://github.com/danycli/Reeler).** It is how other people find it.
 
 <br/>
 
@@ -215,6 +201,22 @@ If the dialog says the app conflicts with an existing package, a copy with a dif
 
 <img src="assets/readme/divider.svg" width="100%" />
 
+## ❓ FAQ
+
+**Which apps does it count?** Instagram Reels, YouTube Shorts and Facebook Reels, all tested on a real phone. Snapchat Spotlight is supported but [needs testers](https://github.com/danycli/Reeler/issues).
+
+**Why does it need the accessibility service?** Android has no other way to tell that a reel is playing. It does nothing until you agree in the app, and what it reads is never stored or sent. [`PRIVACY.md`](PRIVACY.md) has the details.
+
+**Why does Play Protect warn me?** It blocks apps that use accessibility when they are installed from a browser. See [Install](#-install) for what to do, and keep Play Protect on.
+
+**Can I cheat?** You can switch the service off in Android's settings. Reeler makes scrolling on a decision instead of a reflex; it is not a jail.
+
+**Is there an iPhone version?** No, Android only.
+
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
 ## 🧱 Build From Source
 
 Run everything from `Rebuilt/`. The project opens directly in Android Studio.
@@ -284,7 +286,7 @@ Honest constraints, because they matter:
 - Counting depends on how each app builds its player. Instagram and YouTube are recognised by the player's id, Facebook and Snapchat by its shape, in any language. An app redesign can still break detection, and Reeler then counts nothing rather than guessing.
 - Tested on a phone with Instagram, YouTube and Facebook. Snapchat Spotlight uses the same shape rule but has not been tested against the real app yet.
 - Blocking works through accessibility events, so it is a strong deterrent rather than an unbreakable lock.
-- OEM battery managers can still kill the service; the exemption request reduces that but cannot prevent it.
+- OEM battery managers can still kill the service; allowing Reeler to run in the background reduces that but cannot prevent it.
 - Android app backup is enabled, so counts may travel with a device backup. Nothing is ever uploaded by Reeler itself.
 
 <br/>
@@ -311,6 +313,8 @@ Reeler/
 ├── engineering/              spec, architecture, acceptance, task state
 ├── assets/readme/            logo, hero banner, dividers
 ├── assets/brand/             logo source (make_logo.py), SVG, Play icon
+├── docs/                     landing page (GitHub Pages) and its images
+├── assets/promo/             script that draws the demo and social card
 ├── assets/play/              store images and the script that frames them
 └── shots/                    captures of the design before 1.3.0
 ```
@@ -334,9 +338,17 @@ This project is built with a documented loop: every change records its goal, sco
 
 <img src="assets/readme/divider.svg" width="100%" />
 
+## 📄 License
+
+Reeler is free software under the [GNU General Public License v3.0](LICENSE). You may use, study, change and share it; if you distribute a modified version, share its source under the same license. The bundled fonts keep their own [OFL licenses](Rebuilt/app/src/main/assets/fonts/), and the platform icons are from Simple Icons (CC0). Instagram, YouTube, Facebook and Snapchat are trademarks of their owners, who are not affiliated with Reeler.
+
+<br/>
+
+<img src="assets/readme/divider.svg" width="100%" />
+
 ## 🤝 Connect
 
-Built by **Danial Ahmed** (`@danycli`). Open to feedback, bug reports and ideas about attention, focus tooling and native Android.
+Built by **Danial Ahmed** (`@danycli`). Bug reports, ideas and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <div align="center">
 

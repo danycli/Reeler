@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reeler: reel counter and Shorts blocker for Android</title>
+<meta name="description" content="Reeler counts every Instagram Reel, YouTube Short, Facebook Reel and Snapchat Spotlight you watch, then closes the feed at your daily limit. Free, with no account, ads or tracking.">
+<link rel="canonical" href="https://danycli.github.io/Reeler/">
+<link rel="icon" href="img/icon.png">
+<meta name="theme-color" content="#2c1758">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://danycli.github.io/Reeler/">
+<meta property="og:title" content="How many reels did you watch today?">
+<meta property="og:description" content="Reeler counts every one and closes the feed at your limit. Free for Android.">
+<meta property="og:image" content="https://danycli.github.io/Reeler/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Reeler","operatingSystem":"Android 10+","applicationCategory":"LifestyleApplication","url":"https://danycli.github.io/Reeler/","downloadUrl":"https://github.com/danycli/Reeler/releases/latest","image":"https://danycli.github.io/Reeler/img/social-preview.png","author":{"@type":"Person","name":"Danial Ahmed"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+@font-face{font-family:Space;src:url(img/space_grotesk_600.ttf);font-display:swap}
+@font-face{font-family:Inter;src:url(img/inter_400.ttf);font-display:swap}
+*{margin:0;box-sizing:border-box}
+body{background:linear-gradient(#4a2d85,#2c1758 720px,#1d0f38 1500px);color:#f8f4ff;font:17px/1.6 Inter,system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:32px 24px 64px}
+h1,h2,h3,.brand,.btn,output{font-family:Space,system-ui,sans-serif;font-weight:400;line-height:1.12}
+h1{font-size:clamp(40px,7vw,68px);letter-spacing:-.02em;max-width:12em}
+h2{font-size:clamp(28px,4vw,38px);margin-bottom:16px}
+h3{font-size:20px;margin-bottom:8px}
+section{margin-top:88px}
+a{color:#ffd08a}
+.muted{color:#cbb8f0}
+.brand{display:flex;align-items:center;gap:12px;font-size:24px;margin-bottom:56px}
+.brand img{width:44px;height:44px;border-radius:10px}
+.lead{font-size:20px;max-width:34em;margin:24px 0 32px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:18px;border:1px solid #ffffff40;background:none;color:#f8f4ff;font-size:18px;text-decoration:none;cursor:pointer}
+.main{background:#ffd08a;color:#1d0f38;border-color:#ffd08a}
+:focus-visible{outline:3px solid #ffd08a;outline-offset:3px}
+.demo{display:block;width:100%;height:auto;border-radius:24px;margin-top:48px}
+.card{background:#120823b3;border:1px solid #ffffff24;border-radius:28px;padding:clamp(24px,5vw,48px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:32px}
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.shots img{width:100%;height:auto;border-radius:18px;display:block}
+input[type=range]{width:100%;height:48px;accent-color:#ffd08a}
+output{display:block;font-size:clamp(34px,6vw,56px);color:#ffd08a;margin:8px 0}
+summary{cursor:pointer;padding:16px 0;font-family:Space,sans-serif;font-size:19px}
+details{border-top:1px solid #ffffff24}
+details p{padding-bottom:18px;max-width:44em}
+@media(max-width:700px){.shots{grid-template-columns:1fr 1fr}section{margin-top:64px}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><img src="img/icon.png" alt="">Reeler</div>
+
+<h1>How many reels did you watch today?</h1>
+<p class="lead">Reeler counts every Reel, Short and Spotlight as you watch it. At the limit you picked, the feed closes. Your messages stay open.</p>
+<div class="row">
+<a class="btn main" href="https://github.com/danycli/Reeler/releases/latest">Download for Android</a>
+<a class="btn" href="https://github.com/danycli/Reeler">Star it on GitHub</a>
+</div>
+<p class="muted" style="margin-top:16px">Free and open source. Android 10 or newer. No account, no ads, no tracking.</p>
+<img class="demo" src="img/demo.gif" width="800" height="450" alt="Illustration: a counter goes from 23 to 26 as reels are swiped, then the feed closes at the limit of 26">
+
+<section class="card" aria-labelledby="calc">
+<h2 id="calc">What does your scrolling add up to?</h2>
+<label for="reels">Reels you watch in a day: <b id="n">80</b></label>
+<input id="reels" type="range" min="10" max="300" step="5" value="80">
+<output for="reels" id="days">13.5 full days a year</output>
+<p id="detail">That is 324 hours, at about 40 seconds a reel.</p>
+<button class="btn" id="share" style="margin-top:24px" type="button">Share my number</button>
+<p class="muted" id="said" role="status"></p>
+</section>
+
+<section>
+<div class="grid">
+<div><h3>It counts reels, not minutes</h3><p class="muted">A reel counts once, after a second on screen. Replays, half-swipes and going back do not count.</p></div>
+<div><h3>It closes only the feed</h3><p class="muted">Search and messages keep working. Once you hit the limit, you cannot raise it until midnight.</p></div>
+<div><h3>It keeps your data on your phone</h3><p class="muted">There is no server and no analytics. The <a href="https://github.com/danycli/Reeler/blob/main/PRIVACY.md">privacy policy</a> says exactly what it reads.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Inside the app</h2>
+<div class="shots">
+<img loading="lazy" src="img/screen-1.webp" width="540" height="960" alt="Today screen: 14 reels counted, 12 left">
+<img loading="lazy" src="img/screen-2.webp" width="540" height="960" alt="Lock screen at the daily limit of 26">
+<img loading="lazy" src="img/screen-3.webp" width="540" height="960" alt="Insights: the week as a bar chart against the limit">
+<img loading="lazy" src="img/screen-4.webp" width="540" height="960" alt="Settings: daily limit and guarded apps">
+</div>
+<p class="muted" style="margin-top:16px">Screenshots show sample numbers.</p>
+</section>
+
+<section>
+<h2>Questions</h2>
+<details><summary>Which apps does it work with?</summary><p class="muted">Instagram Reels, YouTube Shorts and Facebook Reels have been tested on a real phone. Snapchat Spotlight is supported but has not been tested against the real app yet.</p></details>
+<details><summary>Why does it need the accessibility service?</summary><p class="muted">Android offers no other way to see that a reel is playing. Reeler does nothing with it until you agree in the app, and what it reads is never stored or sent.</p></details>
+<details><summary>Why does Play Protect warn me?</summary><p class="muted">Play Protect blocks apps that use accessibility when they are installed from a browser. The <a href="https://github.com/danycli/Reeler#-install">install guide</a> explains your options. Keep Play Protect on.</p></details>
+<details><summary>Is there an iPhone version?</summary><p class="muted">No. Reeler is Android only.</p></details>
+</section>
+
+<section class="row">
+<a class="btn main" href="https://github.com/danycli/Reeler/releases/latest">Download for Android</a>
+<span class="muted">Made by <a href="https://github.com/danycli">Danial Ahmed</a></span>
+</section>
+</main>
+<script>
+const SECONDS = 40; // same estimate the app uses (ReelProjectionsPolicy)
+const $ = id => document.getElementById(id);
+let days = "13.5";
+function update() {
+  const reels = +$("reels").value, hours = reels * 365 * SECONDS / 3600;
+  days = (hours / 24).toFixed(1);
+  $("n").textContent = reels;
+  $("days").textContent = days + " full days a year";
+  $("detail").textContent = "That is " + Math.round(hours) + " hours, at about " + SECONDS + " seconds a reel.";
+}
+$("reels").addEventListener("input", update);
+$("share").addEventListener("click", async () => {
+  const text = "I spend about " + days + " full days a year watching reels. What's your number?";
+  const url = "https://danycli.github.io/Reeler/";
+  try {
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(text + " " + url); $("said").textContent = "Copied. Paste it anywhere."; }
+  } catch (e) {
+    if (e.name !== "AbortError") $("said").textContent = text + " " + url;
+  }
+});
+update();
+</script>
+</body>
+</html>

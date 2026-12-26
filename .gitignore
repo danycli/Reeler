@@ -49,3 +49,6 @@ Thumbs.db
 
 # Reverse-engineering tooling (bundled jadx MCP jar)
 .rea-tools/
+
+# Private launch notes and post drafts
+launch/

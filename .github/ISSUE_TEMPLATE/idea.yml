@@ -1,0 +1,14 @@
+name: Idea
+description: A feature, or another app Reeler should count
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help you scroll less?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do about it today?
